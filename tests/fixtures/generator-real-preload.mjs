@@ -1,4 +1,4 @@
-import {TcgdexClient} from '/var/home/user/Documents/dev/pokemon-tcg-card-bot/dist/src/api/tcgdex.js';
+const {TcgdexClient} = await import(new URL('../../dist/src/api/tcgdex.js', import.meta.url).href);
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {setTimeout} from 'node:timers/promises';
 const {cards,sets}=JSON.parse(readFileSync(new URL('./generator-real-fixtures.json',import.meta.url),'utf8'));
