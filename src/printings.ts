@@ -3,7 +3,8 @@ import { OverloadedError } from "./api/limiter.js";
 import { getPocketCard, pocketCandidates, searchPocketByName } from "./api/pocket.js";
 import { pocketPrintingKey, printedNumber } from "./printed.js";import { normaliseName, setIdOf } from "./resolve.js";
 import { SET_INDEX } from "./data/set-index.js";
-import { searchWithAccents } from "./lookup.js";
+import { setFamily } from "./set-index.js";
+import { exactNamesInSet, searchWithAccents } from "./lookup.js";
 import { isPocketCard, isPocketCardId } from "./prizes.js";
 import { findExactNames } from "./text-search.js";
 
@@ -53,7 +54,17 @@ export async function printingsOf(client: TcgdexClient, name: string, allowed: "
       // 10379), so the index supplements the search only when it cannot reach the card.
       const reachable = searched.some((card) => normaliseName(card.name) === wanted);
       if (!reachable) {
-        for (const card of findExactNames(name)) {
+        const local = findExactNames(name);
+        // Short names can sit past the upstream search cap. Check the set
+        // families already represented by local exact hits for missing rows.
+        const families = new Set(local.flatMap((card) => setFamily(setIdOf(card.id))));
+        // Anniversary subsets can hold a reprint absent from the wording index.
+        for (const entry of SET_INDEX.filter((row) => row.id.startsWith("30th"))) families.add(entry.id);
+        const fromSets = (await Promise.all(
+          [...families].map((setId) => exactNamesInSet(client, name, setId).catch(() => [])),
+        )).flat();
+        const seenIds = new Set(local.map((card) => card.id.toLowerCase()));
+        for (const card of [...local, ...fromSets.filter((row) => !seenIds.has(row.id.toLowerCase()))]) {
           if (allowed === "ptcg" && isPocketCardId(card.id)) continue;
           const date = releaseDateOf(card.id);
           rows.push({ printing: { id: card.id, name: card.name, setLabel: labelOf(card.id, date) }, date, fromPackage: false });

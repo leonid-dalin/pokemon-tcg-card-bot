@@ -336,6 +336,25 @@ export async function searchWithAccents(client: TcgdexClient, query: string): Pr
 }
 
 /**
+ * Exact-name cards in a concrete set from the provider, independent of the
+ * local wording index. A short name can sit past the upstream search cap, but
+ * the provider's set listing reaches it without loosening the set constraint.
+ */
+export async function exactNamesInSet(
+  client: TcgdexClient,
+  name: string,
+  setId: string,
+): Promise<{ id: string; name: string }[]> {
+  const wanted = normaliseName(name);
+  if (!wanted) return [];
+  const detail = await client.getSet(setId).catch(() => undefined);
+  const cards = (detail as { cards?: { id: string; name: string }[] } | undefined)?.cards ?? [];
+  return cards
+    .filter((card: { id: string; name: string }) => normaliseName(card.name) === wanted)
+    .map((card: { id: string; name: string }) => ({ id: card.id, name: card.name }));
+}
+
+/**
  * Resolves a name with an optional set hint or exact card ID.
  * Returns undefined when the name or hint cannot be resolved.
  */
@@ -371,7 +390,9 @@ export async function lookupCard(
   if (normaliseName(query).length < 2) {
     if (resolved) {
       const family = new Set(setFamily(resolved).map(normaliseName));
-      const inSet = findExactNames(query).filter((card) => family.has(normaliseName(setIdOf(card.id))));
+      const local = findExactNames(query).filter((card) => family.has(normaliseName(setIdOf(card.id))));
+      const provider = (await Promise.all([...family].map((id) => exactNamesInSet(client, query, id).catch(() => [])))).flat();
+      const inSet = [...local, ...provider].filter((card) => family.has(normaliseName(setIdOf(card.id))));
       const chosen = inSet.sort((a, b) => {
         const number = (id: string) => Number(/(\d+)[a-z]?$/i.exec(id)?.[1] ?? 0);
         return number(b.id) - number(a.id) || b.id.localeCompare(a.id);
