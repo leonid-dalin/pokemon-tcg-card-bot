@@ -374,7 +374,13 @@ export function renderDecklist(deck: ParsedDeck, resolved?: ResolvedLine[], curr
     .join("\n");
 
   const fields: EmbedField[] = [{ name: "Cards", value: String(deck.total), inline: true }];
-  if (deck.total !== 60) {
+  if (deck.conflict) {
+    fields.push({
+      name: "Count",
+      value: `Declared ${deck.conflict.declaredTotal} cards, but the listed rows total ${deck.conflict.parsedTotal}`,
+      inline: true,
+    });
+  } else if (deck.total !== 60) {
     fields.push({ name: "Count", value: `Decklists are 60 cards, this one lists ${deck.total}`, inline: true });
   }
 

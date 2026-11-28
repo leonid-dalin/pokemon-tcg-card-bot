@@ -1,3 +1,5 @@
+import { normaliseName } from "./resolve.js";
+
 export interface DeckLine {
   count: number;
   name: string;
@@ -10,6 +12,8 @@ export interface ParsedDeck {
   total: number;
   sections: { label: string; count: number }[];
   truncated?: boolean;
+  /** A fully parsed list whose declared total disagrees with its rows. */
+  conflict?: { declaredTotal: number; parsedTotal: number };
 }
 
 /** A legal deck fits well inside this; the cap bounds upstream work per message. */
@@ -48,7 +52,9 @@ export function parseDecklist(text: string): ParsedDeck | undefined {
     const name = (card[2] ?? "").trim();
     // Reject malformed rows before the cap, so a stray row after a full deck does
     // not make the list look truncated.
-    if (!Number.isFinite(count) || count < 1 || count > 20 || name.length < 1 || !/[\p{L}\p{N}]/u.test(name)) continue;
+    const basicEnergy = /^basic\s+\{[a-z]+\}\s+energy$/i.test(normaliseName(name));
+    const countLimit = basicEnergy ? 40 : 20;
+    if (!Number.isFinite(count) || count < 1 || count > countLimit || name.length < 1 || !/[\p{L}\p{N}]/u.test(name)) continue;
     if (lines.length >= MAX_DECK_LINES) {
       truncated = true;
       break;
@@ -66,10 +72,14 @@ export function parseDecklist(text: string): ParsedDeck | undefined {
   const total = lines.reduce((sum, line) => sum + line.count, 0);
   if (total < 10) return undefined;
 
+  const conflict = declaredTotal !== undefined && !truncated && declaredTotal !== total
+    ? { declaredTotal, parsedTotal: total }
+    : undefined;
   return {
     lines,
     total: declaredTotal ?? total,
     sections,
     ...(truncated ? { truncated: true } : {}),
+    ...(conflict ? { conflict } : {}),
   };
 }
