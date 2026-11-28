@@ -166,6 +166,9 @@ function loadIndex(): PocketIndex {
         ...(record.rarity ? { rarity: record.rarity } : {}),
         category: trainer ? "Trainer" : "Pokemon",
         ...(parent?.stage ? { stage: parent.stage } : {}),
+        ...(parent?.evolves_from && parent.evolves_from.trim().toLowerCase() !== "none"
+          ? { evolveFrom: parent.evolves_from }
+          : {}),
         ...(parent?.subtype ? (trainer ? { trainerType: parent.subtype } : { types: [parent.subtype] }) : {}),
         ...(parent?.card_text ? { effect: parent.card_text } : {}),
         ...(parent?.health ? { hp: parent.health } : {}),
