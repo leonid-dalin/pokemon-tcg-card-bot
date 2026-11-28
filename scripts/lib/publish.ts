@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface ManifestEntry {
@@ -77,4 +77,46 @@ export function upsertEntry(manifest: Manifest | undefined, source: string, entr
   const index = existing.findIndex((held) => held.path === entry.path);
   const entries = index < 0 ? [...existing, stored] : existing.map((held, at) => (at === index ? stored : held));
   return { version: 1, source: manifest?.source ?? source, entries };
+}
+
+/**
+ * Excludes another generator from the whole read-manifest and publish window.
+ * Waiting is bounded; a run that cannot own the lock refuses without changing
+ * either output, so overlapping generators cannot leave a dataset and its
+ * manifest describing different content.
+ */
+export function withPublishLock(manifestPath: string, run: () => void): boolean {
+  const lock = join(dirname(manifestPath), ".data-generators.lock");
+  let handle: number | undefined;
+  const deadline = Date.now() + 5_000;
+  while (handle === undefined) {
+    try {
+      handle = openSync(lock, "wx");
+    } catch (error) {
+      if ((error as { code?: string }).code !== "EEXIST") throw error;
+      if (Date.now() >= deadline) {
+        console.error(`another generator holds ${lock}; leaving datasets and manifest unchanged`);
+        return false;
+      }
+      const until = Date.now() + 25;
+      while (Date.now() < until) {
+        // A short synchronous wait keeps the lock window simple for both scripts.
+      }
+    }
+  }
+  try {
+    run();
+    return true;
+  } finally {
+    closeSync(handle);
+    rmSync(lock, { force: true });
+  }
+}
+
+/** True when every manifest entry agrees with its dataset bytes and record count. */
+export function manifestMatches(manifest: Manifest, read: (path: string) => string, count: (path: string, content: string) => number): boolean {
+  return manifest.entries.every((entry) => {
+    const content = read(entry.path);
+    return sha256(content) === entry.sha256 && count(entry.path, content) === entry.records;
+  });
 }
