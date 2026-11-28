@@ -31,6 +31,7 @@ export class CleanupWorker {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private armedAt: number | undefined;
   private stopped = false;
+  private readonly cancelled = new Set<string>();
 
   constructor(
     private readonly client: Client,
@@ -40,6 +41,7 @@ export class CleanupWorker {
   /** Without an invokeMessageId only the bot's reply is deleted. */
   schedule(job: { botMessageId: string; channelId: string; invokeMessageId?: string }, deleteAfterMs = DELETE_AFTER_MS): void {
     const deleteAfter = Date.now() + deleteAfterMs;
+    this.cancelled.delete(job.botMessageId);
     this.store.scheduleCleanup({
       messageId: job.botMessageId,
       channelId: job.channelId,
@@ -52,6 +54,7 @@ export class CleanupWorker {
 
   /** Drops a pending deletion for a reply that should now stay. */
   cancel(botMessageId: string): void {
+    this.cancelled.add(botMessageId);
     this.store.completeCleanup(botMessageId);
   }
 
@@ -125,6 +128,9 @@ export class CleanupWorker {
 
   async drain(): Promise<void> {
     for (const job of this.store.dueCleanup(Date.now())) {
+      // Cancellation can arrive after dueCleanup returned a job and before its
+      // fetch resolves. Drop the job again rather than deleting a live reply.
+      if (this.cancelled.delete(job.messageId)) continue;
       const reply = await this.deleteMessage(job.channelId, job.messageId, false);
       const invoked = job.invokeMessageId ? await this.deleteMessage(job.channelId, job.invokeMessageId, true) : "absent";
       if (reply !== "failed" && invoked !== "failed") {
@@ -160,6 +166,9 @@ export class CleanupWorker {
         throw error;
       });
       if (!message) return "absent";
+      // A conversion may cancel while the fetch was pending; never delete a reply
+      // that is now the delivered card.
+      if (this.cancelled.delete(messageId)) return "absent";
       await message.delete();
       return "deleted";
     } catch (error) {
