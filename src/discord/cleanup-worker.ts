@@ -32,6 +32,7 @@ export class CleanupWorker {
   private armedAt: number | undefined;
   private stopped = false;
   private readonly cancelled = new Set<string>();
+  private readonly active = new Map<string, number>();
 
   constructor(
     private readonly client: Client,
@@ -41,7 +42,6 @@ export class CleanupWorker {
   /** Without an invokeMessageId only the bot's reply is deleted. */
   schedule(job: { botMessageId: string; channelId: string; invokeMessageId?: string }, deleteAfterMs = DELETE_AFTER_MS): void {
     const deleteAfter = Date.now() + deleteAfterMs;
-    this.cancelled.delete(job.botMessageId);
     this.store.scheduleCleanup({
       messageId: job.botMessageId,
       channelId: job.channelId,
@@ -52,11 +52,32 @@ export class CleanupWorker {
     this.wakeAt(deleteAfter);
   }
 
+  /** Number of retained cancellation entries, for bounded-state checks. */
+  cancellationSize(): number {
+    return this.cancelled.size;
+  }
+
   /** Drops a pending deletion for a reply that should now stay. */
   cancel(botMessageId: string): void {
-    this.cancelled.add(botMessageId);
+    // Only mark when a drain may already hold this job. An early pick with no
+    // captured job needs no bookkeeping: the job was removed from the store.
+    // Only mark a reply that a captured drain can still delete. An early pick
+    // removes the job from the store, so no bookkeeping is needed.
+    if (this.active.has(botMessageId)) this.cancelled.add(botMessageId);
     this.store.completeCleanup(botMessageId);
   }
+
+  /** Releases per-drain state once no operation can still use the cancellation. */
+  private release(messageId: string): void {
+    const active = (this.active.get(messageId) ?? 1) - 1;
+    if (active > 0) this.active.set(messageId, active);
+    else {
+      this.active.delete(messageId);
+      this.cancelled.delete(messageId);
+    }
+  }
+
+
 
   /** Drains at the job's own deadline, so polling never adds a whole interval of delay. */
   private wakeAt(deadline: number): void {
@@ -127,22 +148,27 @@ export class CleanupWorker {
   }
 
   async drain(): Promise<void> {
-    for (const job of this.store.dueCleanup(Date.now())) {
-      // Cancellation can arrive after dueCleanup returned a job and before its
-      // fetch resolves. Drop the job again rather than deleting a live reply.
-      if (this.cancelled.delete(job.messageId)) continue;
-      const reply = await this.deleteMessage(job.channelId, job.messageId, false);
-      const invoked = job.invokeMessageId ? await this.deleteMessage(job.channelId, job.invokeMessageId, true) : "absent";
-      if (reply !== "failed" && invoked !== "failed") {
-        this.store.completeCleanup(job.messageId);
-        continue;
+    const jobs = this.store.dueCleanup(Date.now());
+    // Register every captured job before the first await so a concurrent pick
+    // sees the active operation and records its cancellation.
+    for (const job of jobs) this.active.set(job.messageId, (this.active.get(job.messageId) ?? 0) + 1);
+    for (const job of jobs) {
+      try {
+        if (this.cancelled.has(job.messageId)) continue;
+        const reply = await this.deleteMessage(job.channelId, job.messageId, false);
+        const invoked = job.invokeMessageId ? await this.deleteMessage(job.channelId, job.invokeMessageId, true) : "absent";
+        if (reply !== "failed" && invoked !== "failed") {
+          this.store.completeCleanup(job.messageId);
+          continue;
+        }
+        if (job.attempts + 1 >= MAX_ATTEMPTS) {
+          this.store.completeCleanup(job.messageId);
+          continue;
+        }
+        this.store.deferCleanup(job.messageId, Date.now() + RETRY_BASE_MS * 2 ** job.attempts);
+      } finally {
+        this.release(job.messageId);
       }
-      // A poison job is dropped rather than blocking later work forever.
-      if (job.attempts + 1 >= MAX_ATTEMPTS) {
-        this.store.completeCleanup(job.messageId);
-        continue;
-      }
-      this.store.deferCleanup(job.messageId, Date.now() + RETRY_BASE_MS * 2 ** job.attempts);
     }
   }
 
@@ -168,7 +194,7 @@ export class CleanupWorker {
       if (!message) return "absent";
       // A conversion may cancel while the fetch was pending; never delete a reply
       // that is now the delivered card.
-      if (this.cancelled.delete(messageId)) return "absent";
+      if (this.cancelled.has(messageId)) return "absent";
       await message.delete();
       return "deleted";
     } catch (error) {
