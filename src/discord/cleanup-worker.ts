@@ -31,7 +31,8 @@ export class CleanupWorker {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private armedAt: number | undefined;
   private stopped = false;
-  private readonly cancelled = new Set<string>();
+  private readonly cancelled = new Map<string, Set<number>>();
+  private readonly generations = new Map<string, number>();
   private readonly active = new Map<string, number>();
 
   constructor(
@@ -41,6 +42,8 @@ export class CleanupWorker {
 
   /** Without an invokeMessageId only the bot's reply is deleted. */
   schedule(job: { botMessageId: string; channelId: string; invokeMessageId?: string }, deleteAfterMs = DELETE_AFTER_MS): void {
+    const generation = (this.generations.get(job.botMessageId) ?? 0) + 1;
+    this.generations.set(job.botMessageId, generation);
     const deleteAfter = Date.now() + deleteAfterMs;
     this.store.scheduleCleanup({
       messageId: job.botMessageId,
@@ -54,7 +57,9 @@ export class CleanupWorker {
 
   /** Number of retained cancellation entries, for bounded-state checks. */
   cancellationSize(): number {
-    return this.cancelled.size;
+    let total = 0;
+    for (const entries of this.cancelled.values()) total += entries.size;
+    return total;
   }
 
   /** Drops a pending deletion for a reply that should now stay. */
@@ -63,15 +68,26 @@ export class CleanupWorker {
     // captured job needs no bookkeeping: the job was removed from the store.
     // Only mark a reply that a captured drain can still delete. An early pick
     // removes the job from the store, so no bookkeeping is needed.
-    if (this.active.has(botMessageId)) this.cancelled.add(botMessageId);
+    if (this.active.has(botMessageId)) {
+      const generation = this.generations.get(botMessageId) ?? 0;
+      const entries = this.cancelled.get(botMessageId) ?? new Set<number>();
+      entries.add(generation);
+      this.cancelled.set(botMessageId, entries);
+    }
     this.store.completeCleanup(botMessageId);
   }
 
   /** Releases per-drain state once no operation can still use the cancellation. */
-  private release(messageId: string): void {
+  private release(messageId: string, generation: number): void {
     const active = (this.active.get(messageId) ?? 1) - 1;
-    if (active > 0) this.active.set(messageId, active);
-    else {
+    if (active > 0) {
+      this.active.set(messageId, active);
+      const entries = this.cancelled.get(messageId);
+      if (entries) {
+        entries.delete(generation);
+        if (entries.size === 0) this.cancelled.delete(messageId);
+      }
+    } else {
       this.active.delete(messageId);
       this.cancelled.delete(messageId);
     }
@@ -151,18 +167,20 @@ export class CleanupWorker {
     const jobs = this.store.dueCleanup(Date.now());
     for (const job of jobs) this.active.set(job.messageId, (this.active.get(job.messageId) ?? 0) + 1);
     const released = new Set<string>();
-    const finish = (messageId: string) => {
+    const finish = (messageId: string, generation: number) => {
       if (released.has(messageId)) return;
       released.add(messageId);
-      this.release(messageId);
+      this.release(messageId, generation);
     };
     try {
       for (const job of jobs) {
+        const generation = this.generations.get(job.messageId) ?? 0;
+        const isCancelled = () => this.cancelled.get(job.messageId)?.has(generation) ?? false;
         try {
-          if (this.cancelled.has(job.messageId)) continue;
-          const reply = await this.deleteMessage(job.channelId, job.messageId, false);
-          const invoked = job.invokeMessageId ? await this.deleteMessage(job.channelId, job.invokeMessageId, true) : "absent";
-          if (this.cancelled.has(job.messageId)) continue;
+          if (isCancelled()) continue;
+          const reply = await this.deleteMessage(job.channelId, job.messageId, false, generation);
+          const invoked = job.invokeMessageId ? await this.deleteMessage(job.channelId, job.invokeMessageId, true, generation) : "absent";
+          if (isCancelled()) continue;
           if (reply !== "failed" && invoked !== "failed") {
             this.store.completeCleanup(job.messageId);
             continue;
@@ -173,15 +191,15 @@ export class CleanupWorker {
           }
           this.store.deferCleanup(job.messageId, Date.now() + RETRY_BASE_MS * 2 ** job.attempts);
         } finally {
-          finish(job.messageId);
+          finish(job.messageId, generation);
         }
       }
     } finally {
-      for (const job of jobs) finish(job.messageId);
+      for (const job of jobs) finish(job.messageId, this.generations.get(job.messageId) ?? 0);
     }
   }
 
-  private async deleteMessage(channelId: string, messageId: string, needsManage: boolean): Promise<Deletion> {
+  private async deleteMessage(channelId: string, messageId: string, needsManage: boolean, generation?: number): Promise<Deletion> {
     try {
       const channel = await this.client.channels.fetch(channelId);
       if (!channel || !channel.isTextBased()) return "absent";
@@ -203,7 +221,9 @@ export class CleanupWorker {
       if (!message) return "absent";
       // A conversion may cancel while the fetch was pending; never delete a reply
       // that is now the delivered card.
-      if (this.cancelled.has(messageId)) return "absent";
+      if (generation === undefined
+        ? (this.cancelled.get(messageId)?.size ?? 0) > 0
+        : (this.cancelled.get(messageId)?.has(generation) ?? false)) return "absent";
       await message.delete();
       return "deleted";
     } catch (error) {
