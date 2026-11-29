@@ -316,8 +316,13 @@ export function createMessageHandler(context: MessageContext): (message: Incomin
         }
       }
     } catch (error) {
-      console.error(`mention lookup failed (${errorCategory(error)})`);
-      await logReply({ content: "Card lookup failed, try again in a moment." });
+      const hint = overloadHint(error);
+      if (hint === undefined) {
+        console.error(`mention lookup failed (${errorCategory(error)})`);
+        await logReply({ content: "Card lookup failed, try again in a moment." });
+      } else {
+        await logReply({ content: busyMessage(hint) });
+      }
     }
   };
 }

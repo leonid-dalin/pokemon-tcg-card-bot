@@ -229,9 +229,19 @@ export async function handleCardCommand(
     return;
   }
   const preference = gamePreference(context, interaction.guildId);
-  const lookup = isCardId(query)
-    ? await lookupById(context.client, query, { attribution: context.attribution, energyEmoji: context.energyEmoji })
-    : await lookupCard(context.client, query, setHint, { attribution: context.attribution, energyEmoji: context.energyEmoji, ...(preference ? { gamePreference: preference } : {}) });
+  let lookup;
+  try {
+    lookup = isCardId(query)
+      ? await lookupById(context.client, query, { attribution: context.attribution, energyEmoji: context.energyEmoji })
+      : await lookupCard(context.client, query, setHint, { attribution: context.attribution, energyEmoji: context.energyEmoji, ...(preference ? { gamePreference: preference } : {}) });
+  } catch (error) {
+    const hint = overloadHint(error);
+    if (hint !== undefined) {
+      await interaction.editReply({ content: busyMessage(hint) });
+      return;
+    }
+    throw error;
+  }
   if (!lookup) {
     await interaction.editReply({ content: `No card matched \`${query}\`.` });
     return;

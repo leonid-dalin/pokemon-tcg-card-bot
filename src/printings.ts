@@ -61,7 +61,7 @@ export async function printingsOf(client: TcgdexClient, name: string, allowed: "
         // Anniversary subsets can hold a reprint absent from the wording index.
         for (const entry of SET_INDEX.filter((row) => row.id.startsWith("30th"))) families.add(entry.id);
         const fromSets = (await Promise.all(
-          [...families].map((setId) => exactNamesInSet(client, name, setId).catch(() => [])),
+          [...families].map((setId) => exactNamesInSet(client, name, setId)),
         )).flat();
         const seenIds = new Set(local.map((card) => card.id.toLowerCase()));
         for (const card of [...local, ...fromSets.filter((row) => !seenIds.has(row.id.toLowerCase()))]) {

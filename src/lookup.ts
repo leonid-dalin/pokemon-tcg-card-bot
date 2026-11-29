@@ -1,4 +1,5 @@
 import type { Card, CardSummary } from "./api/types.js";
+import { OverloadedError } from "./api/limiter.js";
 import { TcgdexError, type TcgdexClient } from "./api/tcgdex.js";
 import { cardImage, priceField, renderCard, renderCardImage, type EmbedView } from "./render.js";
 import { printedNumber, setIdForCode, setIdForSubsetCode } from "./printed.js";
@@ -347,7 +348,11 @@ export async function exactNamesInSet(
 ): Promise<{ id: string; name: string }[]> {
   const wanted = normaliseName(name);
   if (!wanted) return [];
-  const detail = await client.getSet(setId).catch(() => undefined);
+  const detail = await client.getSet(setId).catch((error: unknown) => {
+    // A temporary refusal must reach the caller, not become an empty result.
+    if (error instanceof OverloadedError) throw error;
+    return undefined;
+  });
   const cards = (detail as { cards?: { id: string; name: string }[] } | undefined)?.cards ?? [];
   return cards
     .filter((card: { id: string; name: string }) => normaliseName(card.name) === wanted)
@@ -391,7 +396,7 @@ export async function lookupCard(
     if (resolved) {
       const family = new Set(setFamily(resolved).map(normaliseName));
       const local = findExactNames(query).filter((card) => family.has(normaliseName(setIdOf(card.id))));
-      const provider = (await Promise.all([...family].map((id) => exactNamesInSet(client, query, id).catch(() => [])))).flat();
+      const provider = (await Promise.all([...family].map((id) => exactNamesInSet(client, query, id)))).flat();
       const inSet = [...local, ...provider].filter((card) => family.has(normaliseName(setIdOf(card.id))));
       const chosen = inSet.sort((a, b) => {
         const number = (id: string) => Number(/(\d+)[a-z]?$/i.exec(id)?.[1] ?? 0);
