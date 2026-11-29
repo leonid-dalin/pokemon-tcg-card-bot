@@ -83,6 +83,29 @@ describe("generator lock exclusion", () => {
     expect(parity(ctx.work).every((row) => row.ok)).toBe(true);
   }, 60_000);
 
+  it("never moves the shared lock away while reclaiming a dead marker", async () => {
+    const ctx = prepare("reclaim-no-unlink");
+    writeFileSync(ctx.lock, String(999_999));
+    const log = join(ctx.work, "rename.log");
+    const hook = join(ctx.work, "rename-hook.mjs");
+    writeFileSync(hook, [
+      'import { createRequire } from "node:module";',
+      'const require = createRequire(import.meta.url); const fs = require("node:fs");',
+      'const rename = fs.renameSync;',
+      'fs.renameSync = function (from, to, ...rest) {',
+      `  if (String(from).endsWith(".data-generators.lock")) fs.appendFileSync(${JSON.stringify(log)}, "SOURCE\\n");`,
+      '  return rename.call(this, from, to, ...rest); };',
+      'require("node:module").syncBuiltinESMExports();',
+    ].join("\n"));
+    const children = ["set", "text"].map((kind) => launch(ctx.work, kind, ["--import", hook]));
+    for (const child of children) child.env = { ...child.env, QA_RENAME_LOG: log };
+    const codes = await reap(children);
+    expect(codes.every((code) => code === 0)).toBe(true);
+    expect(existsSync(log) ? readFileSync(log, "utf8") : "").not.toContain("SOURCE");
+    expect(existsSync(ctx.lock)).toBe(false);
+    expect(parity(ctx.work).every((row) => row.ok)).toBe(true);
+  }, 60_000);
+
   it("refuses a reclaimer while a live creator's marker is present", async () => {
     const ctx = prepare("live-owner");
     writeFileSync(ctx.lock, String(process.pid));

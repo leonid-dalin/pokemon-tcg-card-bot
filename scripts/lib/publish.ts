@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface ManifestEntry {
@@ -115,41 +115,97 @@ function pause(ms: number): void {
   }
 }
 
+/**
+ * Takes over a confirmed-dead owner. A reclaim token serialises reclaimers, so
+ * only one can inspect the marker and replace it. The replacement renames a
+ * live marker over the lock in one step: the lock path is never absent, so no
+ * other generator can acquire it during reclamation. An empty marker or a live
+ * owner is never treated as dead, and a stale reclaim token is recovered by a
+ * single atomic rename that only one contender can win.
+ */
+function reclaim(directory: string, lock: string, reclaimLock: string): number | undefined {
+  const owner = ownerPid(lock);
+  if (owner === undefined || pidAlive(owner)) return undefined;
+  let token: number;
+  try {
+    token = openSync(reclaimLock, "wx");
+    try {
+      writeSync(token, String(process.pid));
+    } catch (error) {
+      closeSync(token);
+      rmSync(reclaimLock, { force: true });
+      throw error;
+    }
+  } catch (error) {
+    if ((error as { code?: string }).code !== "EEXIST") throw error;
+    const holder = ownerPid(reclaimLock);
+    if (holder !== undefined && !pidAlive(holder)) {
+      const claim = join(directory, `.data-generators-reclaim.${process.pid}.claim`);
+      try {
+        renameSync(reclaimLock, claim);
+      } catch (claimError) {
+        if ((claimError as { code?: string }).code !== "ENOENT") throw claimError;
+        return undefined;
+      }
+      rmSync(claim, { force: true });
+    }
+    return undefined;
+  }
+  try {
+    const current = ownerPid(lock);
+    if (current === undefined || current !== owner || pidAlive(current)) return undefined;
+    const temporary = join(directory, `.data-generators.${process.pid}.${Date.now()}.marker`);
+    const marker = openSync(temporary, "wx");
+    try {
+      writeSync(marker, String(process.pid));
+    } catch (error) {
+      closeSync(marker);
+      rmSync(temporary, { force: true });
+      throw error;
+    }
+    renameSync(temporary, lock);
+    return marker;
+  } finally {
+    rmSync(reclaimLock, { force: true });
+  }
+}
+
 export function withPublishLock(manifestPath: string, run: () => void, validate?: () => boolean): boolean {
   const directory = dirname(manifestPath);
   mkdirSync(directory, { recursive: true });
   const lock = join(directory, ".data-generators.lock");
+  const reclaimLock = join(directory, ".data-generators.reclaim");
   let handle: number | undefined;
   const deadline = Date.now() + 5_000;
   while (handle === undefined) {
+    let created: number | undefined;
     try {
-      handle = openSync(lock, "wx");
-      writeSync(handle, String(process.pid));
-      break;
+      created = openSync(lock, "wx");
     } catch (error) {
       if ((error as { code?: string }).code !== "EEXIST") throw error;
-      const owner = ownerPid(lock);
-      if (owner !== undefined && !pidAlive(owner)) {
-        // Move the stale marker aside atomically. Only one reclaimer wins the
-        // rename; the rest see the new live owner or create the next marker.
-        const claim = join(directory, `.data-generators.${process.pid}.claim`);
-        try {
-          renameSync(lock, claim);
-        } catch (claimError) {
-          if ((claimError as { code?: string }).code === "ENOENT") continue;
-          throw claimError;
-        }
-        const claimed = ownerPid(claim);
-        if (claimed !== owner && !existsSync(lock)) renameSync(claim, lock);
-        else rmSync(claim, { force: true });
-        continue;
-      }
-      if (Date.now() >= deadline) {
+      handle = reclaim(directory, lock, reclaimLock);
+      if (handle === undefined && Date.now() >= deadline) {
         console.error(`another generator holds ${lock}; leaving datasets and manifest unchanged`);
         return false;
       }
-      pause(25);
+      if (handle === undefined) pause(25);
+      continue;
     }
+    try {
+      writeSync(created, String(process.pid));
+    } catch (error) {
+      // Remove only the marker this acquisition created, never a marker that
+      // another process may have installed in its place meanwhile.
+      const inode = fstatSync(created).ino;
+      closeSync(created);
+      try {
+        if (statSync(lock).ino === inode) rmSync(lock, { force: true });
+      } catch {
+        // The marker is already gone; nothing of ours remains to remove.
+      }
+      throw error;
+    }
+    handle = created;
   }
   try {
     if (validate && !validate()) return false;
