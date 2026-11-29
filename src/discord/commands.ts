@@ -632,7 +632,9 @@ export async function handleVersionAction(
     await interaction.reply({ content: "Unknown action.", flags: MessageFlags.Ephemeral }).catch(() => {});
     return;
   }
-  const key = interaction.channelId ?? interaction.id;
+  // Ephemeral version cards are private to one member, so key throttling by the
+  // message that owns the button rather than by its shared channel.
+  const key = interaction.message.id;
   const previous = lastPublicRefresh.get(key);
   if (previous !== undefined && now - previous < PUBLIC_REFRESH_INTERVAL_MS) {
     await interaction.reply({ content: "This card was refreshed a moment ago. Try again in a little while.", flags: MessageFlags.Ephemeral });
