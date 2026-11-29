@@ -4,8 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-const ROOT = realpathSync(new URL("../", import.meta.url).pathname);
+const ROOT = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 
 describe("dependency path hygiene", () => {
   it("does not track node_modules as a dependency link", () => {

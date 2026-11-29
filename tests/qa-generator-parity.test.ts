@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -6,10 +6,20 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const QA = "/var/home/user/.hermes/profiles/qa/cache/scratch/postmerge-358ecc9";
-const NODE = "/home/user/.hermes/profiles/qa/cache/scratch/card-bot-audit/runtime/node_modules/node/bin/node";
-const PRELOAD = new URL("./fixtures/generator-real-preload.mjs", import.meta.url).pathname;
+const NODE = process.execPath;
+const PRELOAD = fileURLToPath(new URL("./fixtures/generator-real-preload.mjs", import.meta.url));
 const FIXTURES = join(ROOT, "tests", "fixtures", "generator-real-fixtures.json");
+
+beforeAll(() => {
+  // CI runs tests before build. Compile the exact checkout once so the
+  // generator regressions are self-contained in a fresh install.
+  if (!existsSync(join(ROOT, "dist", "scripts", "build-text-index.js"))) {
+    execFileSync(NODE, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", join(ROOT, "tsconfig.json")], {
+      cwd: ROOT,
+      stdio: "pipe",
+    });
+  }
+});
 
 function prepare(work: string) {
   rmSync(work, { recursive: true, force: true });
@@ -76,10 +86,14 @@ describe("generator dataset and manifest parity", () => {
     prepare(work);
     const codes = await runConcurrent(work);
     expect(codes.every((code) => code === 0 || code === 1)).toBe(true);
+    const rows = check(work);
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.hash && row.records === row.declared)).toBe(true);
+    expect(rows.every((row) => row.records === 2)).toBe(true);
     for (const row of check(work)) {
       expect(row.hash).toBe(true);
       expect(row.records).toBe(row.declared);
     }
-    expect(existsSync(join(work, ".data-generators.lock"))).toBe(false);
+    expect(existsSync(join(work, "src", "data", ".data-generators.lock"))).toBe(false);
   }, 60_000);
 });

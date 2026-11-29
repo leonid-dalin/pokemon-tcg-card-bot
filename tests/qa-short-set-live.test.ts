@@ -10,8 +10,8 @@ import { lookupCard } from "../src/lookup.js";
 import { printingsOf } from "../src/printings.js";
 import { SettingsStore } from "../src/settings-store.js";
 
-const E = "/var/home/user/.hermes/profiles/qa/cache/scratch/postmerge-358ecc9/";
-const read = (name: string): unknown => JSON.parse(readFileSync(E + name, "utf8"));
+const read = (name: string): unknown =>
+  JSON.parse(readFileSync(new URL(`./fixtures/captured/${name}`, import.meta.url), "utf8"));
 const card = read("live-N-30th-c-021.json") as Card;
 const setDetail = read("live-set-30th-c.json") as CardSetDetail;
 const base = JSON.parse(

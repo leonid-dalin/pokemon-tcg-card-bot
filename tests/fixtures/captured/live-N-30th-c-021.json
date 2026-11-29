@@ -1,0 +1,106 @@
+{
+  "category": "Trainer",
+  "id": "30th-c-021",
+  "illustrator": "Ken Sugimori",
+  "localId": "021",
+  "name": "N",
+  "rarity": "None",
+  "set": {
+    "cardCount": {
+      "official": 30,
+      "total": 30
+    },
+    "id": "30th-c",
+    "name": "30th Classic Collection"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": true,
+    "normal": false,
+    "reverse": false,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "holo",
+      "size": "standard",
+      "stamp": [
+        "30th-anniversary"
+      ],
+      "thirdParty": {
+        "cardmarket": 907956,
+        "tcgplayer": 716202
+      },
+      "variantId": "1jz5lzkp5cg8gmrsxmftf0fur0t08j",
+      "pricing": {
+        "cardmarket": {
+          "updated": "2026-11-27T22:24:05.920Z",
+          "unit": "EUR",
+          "idProduct": 907956,
+          "avg": 12.23,
+          "low": 6.5,
+          "trend": 9.58,
+          "avg1": 9.31,
+          "avg7": 9.8,
+          "avg30": 11.56,
+          "avg-holo": null,
+          "low-holo": null,
+          "trend-holo": 0,
+          "avg1-holo": null,
+          "avg7-holo": null,
+          "avg30-holo": null
+        },
+        "tcgplayer": {
+          "unit": "USD",
+          "updated": "2026-11-27T22:24:06.934Z",
+          "holofoil": {
+            "productId": 716202,
+            "lowPrice": 8.1,
+            "midPrice": 10.65,
+            "highPrice": 449.99,
+            "marketPrice": 8.96,
+            "directLowPrice": null
+          }
+        }
+      }
+    }
+  ],
+  "effect": "Each player shuffles his or her hand into his or her deck. Then, each player draws a card for each of his or her remaining Prize cards.",
+  "trainerType": "Supporter",
+  "legal": {
+    "standard": false,
+    "expanded": true
+  },
+  "updated": "2026-10-16T19:58:43+01:00",
+  "pricing": {
+    "cardmarket": {
+      "updated": "2026-11-27T22:24:05.920Z",
+      "unit": "EUR",
+      "idProduct": 907956,
+      "avg": 12.23,
+      "low": 6.5,
+      "trend": 9.58,
+      "avg1": 9.31,
+      "avg7": 9.8,
+      "avg30": 11.56,
+      "avg-holo": null,
+      "low-holo": null,
+      "trend-holo": 0,
+      "avg1-holo": null,
+      "avg7-holo": null,
+      "avg30-holo": null
+    },
+    "tcgplayer": {
+      "unit": "USD",
+      "updated": "2026-11-27T22:24:06.934Z",
+      "holofoil": {
+        "productId": 716202,
+        "lowPrice": 8.1,
+        "midPrice": 10.65,
+        "highPrice": 449.99,
+        "marketPrice": 8.96,
+        "directLowPrice": null
+      }
+    }
+  }
+}

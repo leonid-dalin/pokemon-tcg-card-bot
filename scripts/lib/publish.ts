@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface ManifestEntry {
@@ -79,21 +79,43 @@ export function upsertEntry(manifest: Manifest | undefined, source: string, entr
   return { version: 1, source: manifest?.source ?? source, entries };
 }
 
+/** True when the recorded owner process is gone, so its lock can be reclaimed. */
+function ownerIsDead(lock: string): boolean {
+  const raw = readFileSync(lock, "utf8").trim();
+  const pid = Number(raw);
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as { code?: string }).code === "ESRCH";
+  }
+}
+
 /**
  * Excludes another generator from the whole read-manifest and publish window.
  * Waiting is bounded; a run that cannot own the lock refuses without changing
  * either output, so overlapping generators cannot leave a dataset and its
- * manifest describing different content.
+ * manifest describing different content. A lock whose owner is confirmed dead
+ * is reclaimed so an interrupted writer cannot block all later runs.
  */
 export function withPublishLock(manifestPath: string, run: () => void): boolean {
-  const lock = join(dirname(manifestPath), ".data-generators.lock");
+  const directory = dirname(manifestPath);
+  mkdirSync(directory, { recursive: true });
+  const lock = join(directory, ".data-generators.lock");
   let handle: number | undefined;
   const deadline = Date.now() + 5_000;
   while (handle === undefined) {
     try {
       handle = openSync(lock, "wx");
+      writeSync(handle, String(process.pid));
+      break;
     } catch (error) {
       if ((error as { code?: string }).code !== "EEXIST") throw error;
+      if (ownerIsDead(lock)) {
+        rmSync(lock, { force: true });
+        continue;
+      }
       if (Date.now() >= deadline) {
         console.error(`another generator holds ${lock}; leaving datasets and manifest unchanged`);
         return false;
