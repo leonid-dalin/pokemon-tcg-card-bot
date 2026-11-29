@@ -8,6 +8,12 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const STATE = join(ROOT, "tests", ".scratch", "generator-compile");
 const STAMP = join(STATE, "stamp");
 const LOCK = join(STATE, "lock");
+const OUTPUTS = [
+  "dist/scripts/build-set-index.js",
+  "dist/scripts/build-text-index.js",
+  "dist/scripts/lib/publish.js",
+  "dist/src/api/tcgdex.js",
+];
 
 function collect(directory: string, files: string[]): void {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -37,7 +43,7 @@ function wait(ms: number): void {
 export function compileGenerators(): void {
   const hash = sourceHash();
   mkdirSync(STATE, { recursive: true });
-  const fresh = () => existsSync(STAMP) && readFileSync(STAMP, "utf8") === hash;
+  const fresh = () => OUTPUTS.every((output) => existsSync(join(ROOT, output))) && existsSync(STAMP) && readFileSync(STAMP, "utf8") === hash;
   for (let attempt = 0; attempt < 600 && !fresh(); attempt += 1) {
     let owned = false;
     try {
