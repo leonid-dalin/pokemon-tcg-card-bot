@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -73,9 +73,16 @@ export function compileGenerators(): void {
       owned = true;
     } catch (error) {
       if ((error as { code?: string }).code !== "EEXIST") throw error;
+      let inode: number | undefined;
+      try {
+        inode = statSync(LOCK).ino;
+      } catch (error) {
+        if ((error as { code?: string }).code !== "ENOENT") throw error;
+      }
       const owner = lockOwner();
-      if (owner !== undefined && !pidAlive(owner)) {
-        const claim = join(STATE, `lock.${process.pid}.claim`);
+      if (inode !== undefined && owner !== undefined && !pidAlive(owner)) {
+        const tag = `${process.pid}.${Date.now()}`;
+        const claim = join(STATE, `lock.${tag}.claim`);
         try {
           renameSync(LOCK, claim);
         } catch (claimError) {
@@ -85,7 +92,14 @@ export function compileGenerators(): void {
           }
           throw claimError;
         }
-        rmSync(claim, { recursive: true, force: true });
+        if (statSync(claim).ino === inode) {
+          rmSync(claim, { recursive: true, force: true });
+          continue;
+        }
+        // A replacement appeared between the check and the rename; put back
+        // the instance we moved, but never clobber its replacement.
+        if (!existsSync(LOCK)) renameSync(claim, LOCK);
+        else rmSync(claim, { recursive: true, force: true });
       }
       wait(50);
       continue;

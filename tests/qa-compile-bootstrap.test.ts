@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -87,6 +87,46 @@ describe("generator compile bootstrap", () => {
     writeFileSync(config, `${readFileSync(config, "utf8").trimEnd()}\n\n`);
     runHelper(root);
     expect(readFileSync(stampPath, "utf8")).not.toBe(original);
+  });
+
+  it("keeps a lock replaced between the dead check and the reclaim rename", () => {
+    const root = isolated();
+    compile(root);
+    runHelper(root);
+    const state = join(root, "tests", ".scratch", "generator-compile");
+    const lock = join(state, "lock");
+    for (const output of OUTPUTS) rmSync(join(root, output), { force: true });
+    rmSync(lock, { recursive: true, force: true });
+    mkdirSync(lock, { recursive: true });
+    writeFileSync(join(lock, "owner"), String(999_999));
+    // When the reclaimer reads the dead owner, swap in a fresh live lock before
+    // it renames. The stale claim must be put back, not deleted.
+    const hook = join(root, "owner-hook.mjs");
+    const ownerPath = join(lock, "owner");
+    const freshLock = join(state, "fresh-lock");
+    writeFileSync(hook, [
+      'import { createRequire } from "node:module";',
+      'const require = createRequire(import.meta.url); const fs = require("node:fs");',
+      'const read = fs.readFileSync; let armed = false;',
+      'fs.readFileSync = function (p, ...rest) {',
+      `  const value = read.call(this, p, ...rest); if (!armed && String(p) === ${JSON.stringify(ownerPath)} && String(value).trim() === "999999") {`,
+      '    armed = true;',
+      `    fs.renameSync(${JSON.stringify(lock)}, ${JSON.stringify(freshLock)});`,
+      `    fs.mkdirSync(${JSON.stringify(lock)});`,
+      `    fs.writeFileSync(${JSON.stringify(ownerPath)}, "1");`,
+      '  } return value; };',
+      'Atomics.wait = () => "ok";',
+      'require("node:module").syncBuiltinESMExports();',
+    ].join("\n"));
+    const probe = join(root, "probe-hook.mjs");
+    writeFileSync(probe, [
+      `import { compileGenerators } from ${JSON.stringify(join(root, "tests", "helpers", "compile-generators.ts"))};`,
+      "compileGenerators();",
+    ].join("\n"));
+    expect(() => execFileSync(process.execPath, ["--import", hook, probe], { cwd: root, stdio: "pipe" })).toThrow(/did not complete/);
+    // The live replacement lock must survive the stale reclaim attempt.
+    expect(existsSync(lock)).toBe(true);
+    expect(readFileSync(ownerPath, "utf8").trim()).toBe("1");
   });
 
   it("recovers a compile lock left by a dead owner", () => {
