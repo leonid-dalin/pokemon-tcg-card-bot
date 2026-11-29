@@ -116,7 +116,7 @@ function rowsFor(
     : server.cardGames === "ptcg" ? "Physical game" : "Pocket";
   return [
     { label: "Message replies", value: onOff(server.messageReplies, mentionEnabled) },
-    { label: "Decklist replies", value: onOff(server.decklistReplies, true) },
+    { label: "Decklist replies", value: onOff(server.decklistReplies, mentionEnabled) },
     { label: "Channels", value: channels },
     { label: "Reply cooldown", value: server.cooldownSeconds === 0 ? "Off" : `${server.cooldownSeconds}s` },
     { label: "Card games", value: games },
