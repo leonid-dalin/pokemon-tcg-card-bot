@@ -149,26 +149,35 @@ export class CleanupWorker {
 
   async drain(): Promise<void> {
     const jobs = this.store.dueCleanup(Date.now());
-    // Register every captured job before the first await so a concurrent pick
-    // sees the active operation and records its cancellation.
     for (const job of jobs) this.active.set(job.messageId, (this.active.get(job.messageId) ?? 0) + 1);
-    for (const job of jobs) {
-      try {
-        if (this.cancelled.has(job.messageId)) continue;
-        const reply = await this.deleteMessage(job.channelId, job.messageId, false);
-        const invoked = job.invokeMessageId ? await this.deleteMessage(job.channelId, job.invokeMessageId, true) : "absent";
-        if (reply !== "failed" && invoked !== "failed") {
-          this.store.completeCleanup(job.messageId);
-          continue;
+    const released = new Set<string>();
+    const finish = (messageId: string) => {
+      if (released.has(messageId)) return;
+      released.add(messageId);
+      this.release(messageId);
+    };
+    try {
+      for (const job of jobs) {
+        try {
+          if (this.cancelled.has(job.messageId)) continue;
+          const reply = await this.deleteMessage(job.channelId, job.messageId, false);
+          const invoked = job.invokeMessageId ? await this.deleteMessage(job.channelId, job.invokeMessageId, true) : "absent";
+          if (this.cancelled.has(job.messageId)) continue;
+          if (reply !== "failed" && invoked !== "failed") {
+            this.store.completeCleanup(job.messageId);
+            continue;
+          }
+          if (job.attempts + 1 >= MAX_ATTEMPTS) {
+            this.store.completeCleanup(job.messageId);
+            continue;
+          }
+          this.store.deferCleanup(job.messageId, Date.now() + RETRY_BASE_MS * 2 ** job.attempts);
+        } finally {
+          finish(job.messageId);
         }
-        if (job.attempts + 1 >= MAX_ATTEMPTS) {
-          this.store.completeCleanup(job.messageId);
-          continue;
-        }
-        this.store.deferCleanup(job.messageId, Date.now() + RETRY_BASE_MS * 2 ** job.attempts);
-      } finally {
-        this.release(job.messageId);
       }
+    } finally {
+      for (const job of jobs) finish(job.messageId);
     }
   }
 
