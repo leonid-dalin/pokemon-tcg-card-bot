@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { TcgdexClient } from "../src/api/tcgdex.js";
 import type { SetIndexEntry } from "../src/data/set-index.js";
-import { entryFor, manifestFor, readManifest, upsertEntry, withPublishLock, writeAtomic } from "./lib/publish.js";
+import { entryFor, manifestFor, manifestIsCoherent, readManifest, upsertEntry, withPublishLock, writeAtomic } from "./lib/publish.js";
 import { describeChanges, mergeEntry, renderModule, setIndexOutcome, sortEntries, splitModule, type SetDetailResult } from "./lib/set-index.js";
 
 const TARGET = process.env.SET_INDEX_TARGET ?? "src/data/set-index.ts";
@@ -42,6 +42,6 @@ if (outcome.status === "failed") {
   writeAtomic(TARGET, rendered);
   const updated = upsertEntry(existingManifest, SOURCE, entryFor(TARGET, rendered, entries.length, new Date().toISOString()));
   writeAtomic(MANIFEST, manifestFor(updated.source, updated.entries));
-})) {
+}, () => manifestIsCoherent(MANIFEST, TARGET))) {
   process.exitCode = 1;
 }

@@ -1,5 +1,5 @@
 import { TcgdexClient } from "../src/api/tcgdex.js";
-import { entryFor, manifestFor, readManifest, upsertEntry, withPublishLock, writeAtomic } from "./lib/publish.js";
+import { entryFor, manifestFor, manifestIsCoherent, readManifest, upsertEntry, withPublishLock, writeAtomic } from "./lib/publish.js";
 import { buildTextIndex } from "./lib/text-index.js";
 const TARGET = process.env.TEXT_INDEX_TARGET ?? "src/data/text-index.json";
 const MANIFEST = process.env.TEXT_INDEX_MANIFEST ?? "src/data/data-manifest.json";
@@ -28,6 +28,6 @@ if (outcome.status === "failed") {
   writeAtomic(MANIFEST, manifestFor(manifest.source, manifest.entries));
   const bytes = Buffer.byteLength(rendered);
   console.log(`wrote ${TARGET}: ${entries.length} cards with text, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
-})) {
+}, () => manifestIsCoherent(MANIFEST, TARGET))) {
   process.exitCode = 1;
 }

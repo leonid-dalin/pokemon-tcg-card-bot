@@ -81,9 +81,15 @@ export function upsertEntry(manifest: Manifest | undefined, source: string, entr
 
 /** True when the recorded owner process is gone, so its lock can be reclaimed. */
 function ownerIsDead(lock: string): boolean {
-  const raw = readFileSync(lock, "utf8").trim();
+  let raw: string;
+  try {
+    raw = readFileSync(lock, "utf8").trim();
+  } catch (error) {
+    if ((error as { code?: string }).code === "ENOENT") return false;
+    throw error;
+  }
   const pid = Number(raw);
-  if (!Number.isInteger(pid) || pid <= 0) return false;
+  if (!Number.isInteger(pid) || pid <= 0) return true;
   try {
     process.kill(pid, 0);
     return false;
@@ -99,7 +105,14 @@ function ownerIsDead(lock: string): boolean {
  * manifest describing different content. A lock whose owner is confirmed dead
  * is reclaimed so an interrupted writer cannot block all later runs.
  */
-export function withPublishLock(manifestPath: string, run: () => void): boolean {
+function pause(ms: number): void {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);
+  }
+}
+
+export function withPublishLock(manifestPath: string, run: () => void, validate?: () => boolean): boolean {
   const directory = dirname(manifestPath);
   mkdirSync(directory, { recursive: true });
   const lock = join(directory, ".data-generators.lock");
@@ -113,20 +126,21 @@ export function withPublishLock(manifestPath: string, run: () => void): boolean 
     } catch (error) {
       if ((error as { code?: string }).code !== "EEXIST") throw error;
       if (ownerIsDead(lock)) {
-        rmSync(lock, { force: true });
-        continue;
+        pause(25);
+        if (ownerIsDead(lock)) {
+          rmSync(lock, { force: true });
+          continue;
+        }
       }
       if (Date.now() >= deadline) {
         console.error(`another generator holds ${lock}; leaving datasets and manifest unchanged`);
         return false;
       }
-      const until = Date.now() + 25;
-      while (Date.now() < until) {
-        // A short synchronous wait keeps the lock window simple for both scripts.
-      }
+      pause(25);
     }
   }
   try {
+    if (validate && !validate()) return false;
     run();
     return true;
   } finally {
@@ -135,7 +149,20 @@ export function withPublishLock(manifestPath: string, run: () => void): boolean 
   }
 }
 
-/** True when every manifest entry agrees with its dataset bytes and record count. */
+/** True when every entry other than the one being republished already matches its dataset. */
+export function manifestIsCoherent(path: string, target: string): boolean {
+  const manifest = readManifest(path);
+  if (!manifest) return true;
+  return manifest.entries
+    .filter((entry) => entry.path !== target)
+    .every((entry) => {
+      if (!existsSync(entry.path)) return true;
+      const content = readFileSync(entry.path, "utf8");
+      const records = entry.path.endsWith(".json") ? (JSON.parse(content) as unknown[]).length : content.split("{ id: ").length - 1;
+      return sha256(content) === entry.sha256 && records === entry.records;
+    });
+}
+
 export function manifestMatches(manifest: Manifest, read: (path: string) => string, count: (path: string, content: string) => number): boolean {
   return manifest.entries.every((entry) => {
     const content = read(entry.path);
