@@ -1,0 +1,170 @@
+{
+  "category": "Trainer",
+  "id": "bw3-92",
+  "illustrator": "Ken Sugimori",
+  "image": "https://assets.tcgdex.net/en/bw/bw3/92",
+  "localId": "92",
+  "name": "N",
+  "rarity": "Uncommon",
+  "set": {
+    "cardCount": {
+      "official": 101,
+      "total": 102
+    },
+    "id": "bw3",
+    "logo": "https://assets.tcgdex.net/en/bw/bw3/logo",
+    "name": "Noble Victories",
+    "symbol": "https://assets.tcgdex.net/univ/bw/bw3/symbol"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": false,
+    "normal": true,
+    "reverse": true,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "normal",
+      "size": "standard",
+      "thirdParty": {
+        "cardmarket": 280215,
+        "tcgplayer": 87675
+      },
+      "variantId": "endfynwn4n10gzq",
+      "pricing": {
+        "cardmarket": {
+          "updated": "2026-11-28T22:24:06.070Z",
+          "unit": "EUR",
+          "idProduct": 280215,
+          "avg": 2.63,
+          "low": 0.02,
+          "trend": 2.3,
+          "avg1": 3.61,
+          "avg7": 3.07,
+          "avg30": 2.67,
+          "avg-holo": null,
+          "low-holo": 0.34,
+          "trend-holo": 3.6,
+          "avg1-holo": 1.99,
+          "avg7-holo": 3.73,
+          "avg30-holo": 3.05
+        },
+        "tcgplayer": {
+          "unit": "USD",
+          "updated": "2026-11-28T22:24:07.178Z",
+          "normal": {
+            "productId": 87675,
+            "lowPrice": 0.75,
+            "midPrice": 2.04,
+            "highPrice": 96.95,
+            "marketPrice": 1.7,
+            "directLowPrice": 2.98
+          },
+          "reverse-holofoil": {
+            "productId": 87675,
+            "lowPrice": 9,
+            "midPrice": 11.8,
+            "highPrice": 239.66,
+            "marketPrice": 15.94,
+            "directLowPrice": null
+          }
+        }
+      }
+    },
+    {
+      "type": "reverse",
+      "size": "standard",
+      "thirdParty": {
+        "cardmarket": 280215,
+        "tcgplayer": 87675
+      },
+      "variantId": "cm4kqul3x1bwlz1f",
+      "pricing": {
+        "cardmarket": {
+          "updated": "2026-11-28T22:24:06.070Z",
+          "unit": "EUR",
+          "idProduct": 280215,
+          "avg": 2.63,
+          "low": 0.02,
+          "trend": 2.3,
+          "avg1": 3.61,
+          "avg7": 3.07,
+          "avg30": 2.67,
+          "avg-holo": null,
+          "low-holo": 0.34,
+          "trend-holo": 3.6,
+          "avg1-holo": 1.99,
+          "avg7-holo": 3.73,
+          "avg30-holo": 3.05
+        },
+        "tcgplayer": {
+          "unit": "USD",
+          "updated": "2026-11-28T22:24:07.178Z",
+          "normal": {
+            "productId": 87675,
+            "lowPrice": 0.75,
+            "midPrice": 2.04,
+            "highPrice": 96.95,
+            "marketPrice": 1.7,
+            "directLowPrice": 2.98
+          },
+          "reverse-holofoil": {
+            "productId": 87675,
+            "lowPrice": 9,
+            "midPrice": 11.8,
+            "highPrice": 239.66,
+            "marketPrice": 15.94,
+            "directLowPrice": null
+          }
+        }
+      }
+    }
+  ],
+  "effect": "Each player shuffles his or her hand into his or her deck. Then, each player draws a card for each of his or her remaining Prize cards.",
+  "trainerType": "Supporter",
+  "legal": {
+    "standard": false,
+    "expanded": true
+  },
+  "updated": "2026-11-01T11:56:20Z",
+  "pricing": {
+    "cardmarket": {
+      "updated": "2026-11-28T22:24:06.070Z",
+      "unit": "EUR",
+      "idProduct": 280215,
+      "avg": 2.63,
+      "low": 0.02,
+      "trend": 2.3,
+      "avg1": 3.61,
+      "avg7": 3.07,
+      "avg30": 2.67,
+      "avg-holo": null,
+      "low-holo": 0.34,
+      "trend-holo": 3.6,
+      "avg1-holo": 1.99,
+      "avg7-holo": 3.73,
+      "avg30-holo": 3.05
+    },
+    "tcgplayer": {
+      "unit": "USD",
+      "updated": "2026-11-28T22:24:07.178Z",
+      "normal": {
+        "productId": 87675,
+        "lowPrice": 0.75,
+        "midPrice": 2.04,
+        "highPrice": 96.95,
+        "marketPrice": 1.7,
+        "directLowPrice": 2.98
+      },
+      "reverse-holofoil": {
+        "productId": 87675,
+        "lowPrice": 9,
+        "midPrice": 11.8,
+        "highPrice": 239.66,
+        "marketPrice": 15.94,
+        "directLowPrice": null
+      }
+    }
+  }
+}

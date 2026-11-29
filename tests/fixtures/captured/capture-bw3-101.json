@@ -1,0 +1,106 @@
+{
+  "category": "Trainer",
+  "id": "bw3-101",
+  "illustrator": "Ken Sugimori",
+  "image": "https://assets.tcgdex.net/en/bw/bw3/101",
+  "localId": "101",
+  "name": "N",
+  "rarity": "Ultra Rare",
+  "set": {
+    "cardCount": {
+      "official": 101,
+      "total": 102
+    },
+    "id": "bw3",
+    "logo": "https://assets.tcgdex.net/en/bw/bw3/logo",
+    "name": "Noble Victories",
+    "symbol": "https://assets.tcgdex.net/univ/bw/bw3/symbol"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": true,
+    "normal": false,
+    "reverse": false,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "holo",
+      "size": "standard",
+      "thirdParty": {
+        "cardmarket": 280224,
+        "tcgplayer": 87678
+      },
+      "variantId": "jr7oetx1mqug9",
+      "pricing": {
+        "cardmarket": {
+          "updated": "2026-11-28T22:24:06.070Z",
+          "unit": "EUR",
+          "idProduct": 280224,
+          "avg": 62,
+          "low": 12,
+          "trend": 89.07,
+          "avg1": 109.99,
+          "avg7": 58.97,
+          "avg30": 53.78,
+          "avg-holo": null,
+          "low-holo": null,
+          "trend-holo": 23.19,
+          "avg1-holo": 12.55,
+          "avg7-holo": 20.45,
+          "avg30-holo": 19.2
+        },
+        "tcgplayer": {
+          "unit": "USD",
+          "updated": "2026-11-28T22:24:07.178Z",
+          "holofoil": {
+            "productId": 87678,
+            "lowPrice": 172.66,
+            "midPrice": 204.94,
+            "highPrice": 260,
+            "marketPrice": 236.11,
+            "directLowPrice": null
+          }
+        }
+      }
+    }
+  ],
+  "effect": "Each player shuffles his or her hand into his or her deck. Then, each player draws a card for each of his or her remaining Prize cards.",
+  "trainerType": "Supporter",
+  "legal": {
+    "standard": false,
+    "expanded": true
+  },
+  "updated": "2026-11-01T11:56:20Z",
+  "pricing": {
+    "cardmarket": {
+      "updated": "2026-11-28T22:24:06.070Z",
+      "unit": "EUR",
+      "idProduct": 280224,
+      "avg": 62,
+      "low": 12,
+      "trend": 89.07,
+      "avg1": 109.99,
+      "avg7": 58.97,
+      "avg30": 53.78,
+      "avg-holo": null,
+      "low-holo": null,
+      "trend-holo": 23.19,
+      "avg1-holo": 12.55,
+      "avg7-holo": 20.45,
+      "avg30-holo": 19.2
+    },
+    "tcgplayer": {
+      "unit": "USD",
+      "updated": "2026-11-28T22:24:07.178Z",
+      "holofoil": {
+        "productId": 87678,
+        "lowPrice": 172.66,
+        "midPrice": 204.94,
+        "highPrice": 260,
+        "marketPrice": 236.11,
+        "directLowPrice": null
+      }
+    }
+  }
+}

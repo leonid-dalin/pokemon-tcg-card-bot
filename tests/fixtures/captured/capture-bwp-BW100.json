@@ -1,0 +1,44 @@
+{
+  "category": "Trainer",
+  "id": "bwp-BW100",
+  "illustrator": "Yusuke Ohmura",
+  "image": "https://assets.tcgdex.net/en/bw/bwp/BW100",
+  "localId": "BW100",
+  "name": "N",
+  "rarity": "Uncommon",
+  "set": {
+    "cardCount": {
+      "official": 101,
+      "total": 101
+    },
+    "id": "bwp",
+    "logo": "https://assets.tcgdex.net/en/bw/bwp/logo",
+    "name": "BW Black Star Promos",
+    "symbol": "https://assets.tcgdex.net/univ/bw/bwp/symbol"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": false,
+    "normal": true,
+    "reverse": false,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "normal",
+      "size": "standard",
+      "variantId": "generated"
+    }
+  ],
+  "effect": "Each player shuffles his or her hand into his or her deck. Then, each player draws a card for each of his or her remaining Prize cards. You may play only 1 Supporter card during your turn (before your attack).",
+  "trainerType": "Supporter",
+  "legal": {
+    "standard": false,
+    "expanded": true
+  },
+  "updated": "2026-05-27T21:30:31+01:00",
+  "pricing": {
+    "cardmarket": null,
+    "tcgplayer": null
+  }
+}

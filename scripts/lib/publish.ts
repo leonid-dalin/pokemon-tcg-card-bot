@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface ManifestEntry {
@@ -77,4 +77,106 @@ export function upsertEntry(manifest: Manifest | undefined, source: string, entr
   const index = existing.findIndex((held) => held.path === entry.path);
   const entries = index < 0 ? [...existing, stored] : existing.map((held, at) => (at === index ? stored : held));
   return { version: 1, source: manifest?.source ?? source, entries };
+}
+
+/** The live owner pid in a marker, or undefined for an empty or malformed marker. */
+function ownerPid(lock: string): number | undefined {
+  let raw: string;
+  try {
+    raw = readFileSync(lock, "utf8").trim();
+  } catch (error) {
+    if ((error as { code?: string }).code === "ENOENT") return undefined;
+    throw error;
+  }
+  const pid = Number(raw);
+  return Number.isInteger(pid) && pid > 0 ? pid : undefined;
+}
+
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as { code?: string }).code !== "ESRCH";
+  }
+}
+
+/**
+ * Excludes another generator from the whole read-manifest and publish window.
+ * Waiting is bounded; a run that cannot own the lock refuses without changing
+ * either output, so overlapping generators cannot leave a dataset and its
+ * manifest describing different content. A lock whose owner is confirmed dead
+ * is reclaimed so an interrupted writer cannot block all later runs.
+ */
+function pause(ms: number): void {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);
+  }
+}
+
+export function withPublishLock(manifestPath: string, run: () => void, validate?: () => boolean): boolean {
+  const directory = dirname(manifestPath);
+  mkdirSync(directory, { recursive: true });
+  const lock = join(directory, ".data-generators.lock");
+  let handle: number | undefined;
+  const deadline = Date.now() + 5_000;
+  while (handle === undefined) {
+    try {
+      handle = openSync(lock, "wx");
+      writeSync(handle, String(process.pid));
+      break;
+    } catch (error) {
+      if ((error as { code?: string }).code !== "EEXIST") throw error;
+      const owner = ownerPid(lock);
+      if (owner !== undefined && !pidAlive(owner)) {
+        // Move the stale marker aside atomically. Only one reclaimer wins the
+        // rename; the rest see the new live owner or create the next marker.
+        const claim = join(directory, `.data-generators.${process.pid}.claim`);
+        try {
+          renameSync(lock, claim);
+        } catch (claimError) {
+          if ((claimError as { code?: string }).code === "ENOENT") continue;
+          throw claimError;
+        }
+        const claimed = ownerPid(claim);
+        if (claimed !== owner && !existsSync(lock)) renameSync(claim, lock);
+        else rmSync(claim, { force: true });
+        continue;
+      }
+      if (Date.now() >= deadline) {
+        console.error(`another generator holds ${lock}; leaving datasets and manifest unchanged`);
+        return false;
+      }
+      pause(25);
+    }
+  }
+  try {
+    if (validate && !validate()) return false;
+    run();
+    return true;
+  } finally {
+    closeSync(handle);
+    rmSync(lock, { force: true });
+  }
+}
+
+export function manifestIsCoherent(path: string, target: string): boolean {
+  const manifest = readManifest(path);
+  if (!manifest) return true;
+  return manifest.entries
+    .filter((entry) => entry.path !== target)
+    .every((entry) => {
+      if (!existsSync(entry.path)) return false;
+      const content = readFileSync(entry.path, "utf8");
+      const records = entry.path.endsWith(".json") ? (JSON.parse(content) as unknown[]).length : content.split("{ id: ").length - 1;
+      return sha256(content) === entry.sha256 && records === entry.records;
+    });
+}
+
+export function manifestMatches(manifest: Manifest, read: (path: string) => string, count: (path: string, content: string) => number): boolean {
+  return manifest.entries.every((entry) => {
+    const content = read(entry.path);
+    return sha256(content) === entry.sha256 && count(entry.path, content) === entry.records;
+  });
 }

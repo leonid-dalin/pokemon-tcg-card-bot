@@ -1,0 +1,207 @@
+[
+  {
+    "label": "consistent",
+    "input": "20 Basic {P} Energy SVE 5\n20 Basic {D} Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputRowTotal": 60,
+    "parsedRows": 7,
+    "retainedCopies": 60,
+    "reportedTotal": 60,
+    "retainedNames": [
+      "Basic {P} Energy",
+      "Basic {D} Energy",
+      "Dreepy",
+      "Arven",
+      "Iono",
+      "Ultra Ball",
+      "Nest Ball"
+    ],
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "20 Basic {P} Energy (SVE 5)\n20 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "20 Basic {P} Energy (SVE 5)\n20 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "high-basic-energy",
+    "input": "21 Basic {P} Energy SVE 5\n19 Basic {D} Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputRowTotal": 60,
+    "parsedRows": 6,
+    "retainedCopies": 39,
+    "reportedTotal": 60,
+    "retainedNames": [
+      "Basic {D} Energy",
+      "Dreepy",
+      "Arven",
+      "Iono",
+      "Ultra Ball",
+      "Nest Ball"
+    ],
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "stale-declared-total",
+    "input": "20 Basic {P} Energy SVE 5\n19 Basic {D} Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputRowTotal": 59,
+    "parsedRows": 7,
+    "retainedCopies": 59,
+    "reportedTotal": 60,
+    "retainedNames": [
+      "Basic {P} Energy",
+      "Basic {D} Energy",
+      "Dreepy",
+      "Arven",
+      "Iono",
+      "Ultra Ball",
+      "Nest Ball"
+    ],
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "20 Basic {P} Energy (SVE 5)\n19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "20 Basic {P} Energy (SVE 5)\n19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "same-rows-no-declaration",
+    "input": "20 Basic {P} Energy SVE 5\n19 Basic {D} Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181",
+    "inputRowTotal": 59,
+    "parsedRows": 7,
+    "retainedCopies": 59,
+    "reportedTotal": 59,
+    "retainedNames": [
+      "Basic {P} Energy",
+      "Basic {D} Energy",
+      "Dreepy",
+      "Arven",
+      "Iono",
+      "Ultra Ball",
+      "Nest Ball"
+    ],
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "20 Basic {P} Energy (SVE 5)\n19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "59",
+          "inline": true
+        },
+        {
+          "name": "Count",
+          "value": "Decklists are 60 cards, this one lists 59",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "20 Basic {P} Energy (SVE 5)\n19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "59",
+              "inline": true
+            },
+            {
+              "name": "Count",
+              "value": "Decklists are 60 cards, this one lists 59",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  }
+]

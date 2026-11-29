@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { handleVersionAction } from "../src/discord/commands.js";
 import { versionActions, versionDetailsEmbed, versionEmbed } from "../src/discord/version-view.js";
 
-function buttonInteraction(customId: string, channelId = "channel-1") {
+function buttonInteraction(customId: string, channelId = "channel-1", messageId = channelId + "-message") {
   const replies: { content?: string; embeds?: unknown[] }[] = [];
   const updates: { embeds?: unknown[] }[] = [];
   const interaction = {
     customId,
     channelId,
     id: "interaction-1",
+    message: { id: messageId },
     reply: async (payload: { content?: string; embeds?: unknown[] }) => void replies.push(payload),
     update: async (payload: { embeds?: unknown[] }) => void updates.push(payload),
   };
@@ -62,5 +63,23 @@ describe("version actions", () => {
     const second = buttonInteraction("v:refresh", "channel-limited");
     await handleVersionAction(second.interaction as never);
     expect(second.replies[0]?.content).toContain("refreshed a moment ago");
+  });
+
+  it("allows the first refresh of separate private cards in one channel", async () => {
+    const first = buttonInteraction("v:refresh", "shared-channel", "card-a");
+    await handleVersionAction(first.interaction as never);
+    expect(first.updates[0]?.embeds?.length).toBe(1);
+    const second = buttonInteraction("v:refresh", "shared-channel", "card-b");
+    await handleVersionAction(second.interaction as never);
+    expect(second.updates[0]?.embeds?.length).toBe(1);
+    expect(second.replies).toHaveLength(0);
+  });
+
+  it("still throttles a repeated refresh of the same card", async () => {
+    const first = buttonInteraction("v:refresh", "shared-channel", "card-c");
+    await handleVersionAction(first.interaction as never);
+    const repeated = buttonInteraction("v:refresh", "shared-channel", "card-c");
+    await handleVersionAction(repeated.interaction as never);
+    expect(repeated.replies[0]?.content).toContain("This card was refreshed a moment ago");
   });
 });

@@ -1,5 +1,6 @@
 # dependencies
 node_modules/
+node_modules
 
 # build output
 dist/
@@ -7,6 +8,7 @@ dist/
 __pycache__/
 
 # test and coverage output
+tests/.scratch/
 coverage/
 .vitest/
 

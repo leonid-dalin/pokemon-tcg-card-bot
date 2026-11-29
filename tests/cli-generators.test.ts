@@ -106,9 +106,11 @@ describe("the text generator CLI protects its inputs", () => {
   }
 
   it("publishes a new index and records it in the manifest", () => {
+    const sibling = "set-bytes\n";
     const { dir, target, manifest, original } = textScratch(manifestFor("source", [
-      entryFor("src/data/set-index.ts", "set-bytes", 220, "2026-01-01T00:00:00.000Z"),
+      entryFor("src/data/set-index.ts", sibling, sibling.split("{ id: ").length - 1, "2026-01-01T00:00:00.000Z"),
     ]));
+    writeFileSync(join(dir, "src", "data", "set-index.ts"), sibling, "utf8");
     try {
       runTextScript(dir);
       const written = JSON.parse(readFileSync(target, "utf8")) as { id: string }[];

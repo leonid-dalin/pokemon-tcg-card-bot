@@ -19,6 +19,7 @@ import {
   type CommandContext,
 } from "./discord/commands.js";
 import { clientOptions } from "./discord/client-options.js";
+import { installMessageIngress } from "./discord/message-ingress.js";
 import { PageStore } from "./discord/pages.js";
 import { createMessageHandler } from "./discord/messages.js";
 import { errorCategory } from "./diagnostics.js";
@@ -76,6 +77,7 @@ const memberBudget = new MentionBudget({
 // Autocomplete fires on each keystroke, so it gets a wider but separate allowance.
 const typingBudget = new MentionBudget({ capacity: 40, refillSeconds: 2, maxKeys: 10_000 });
 const client = new Client(clientOptions(config));
+installMessageIngress(client);
 const cleanupWorker = new CleanupWorker(client, settings);
 const context: CommandContext = {
   client: api,
