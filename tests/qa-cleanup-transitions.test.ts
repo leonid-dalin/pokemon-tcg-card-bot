@@ -132,6 +132,104 @@ describe("cleanup failed-pick and batch-abort bookkeeping", () => {
     db.close();
   });
 
+  it("retires a generation once no job or captured drain can use it", async () => {
+    const events: string[] = [];
+    const db = store();
+    const w = worker(db, channel(events));
+    for (let index = 0; index < 50; index += 1) w.schedule({ botMessageId: `retire-${index}`, channelId: "channel" }, 1);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await w.drain();
+    const generations = (w as never as { generations: Map<string, number> }).generations;
+    expect(generations.size).toBe(0);
+    expect(w.cancellationSize()).toBe(0);
+    expect(db.cleanupSize()).toBe(0);
+    w.stop();
+    db.close();
+  });
+
+  it("keeps a generation while a deferred job stays queued", async () => {
+    const db = store();
+    const w = worker(db, channel([], undefined, undefined, true));
+    w.schedule({ botMessageId: "deferred-generation", channelId: "channel" }, 1);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await w.drain();
+    const generations = (w as never as { generations: Map<string, number> }).generations;
+    expect(generations.has("deferred-generation")).toBe(true);
+    expect(db.cleanupSize()).toBe(1);
+    w.stop();
+    db.close();
+  });
+
+  it("keeps the cancellation mark until the last overlapping drain releases", async () => {
+    const events: string[] = [];
+    const id = "overlap-cancel";
+    const db = store();
+    due(db, id);
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    const secondGate = new Promise<void>((resolve) => { releaseSecond = resolve; });
+    let entered!: () => void;
+    const bothEntered = new Promise<void>((resolve) => { entered = resolve; });
+    let fetches = 0;
+    const ch = {
+      type: 0 as ChannelType.GuildText, isTextBased: () => true, permissionsFor: () => ({ has: () => true }),
+      messages: { fetch: async () => {
+        fetches += 1;
+        if (fetches === 2) entered();
+        await (fetches === 1 ? firstGate : secondGate);
+        return { delete: async () => { events.push(`DELETE ${id}`); } };
+      } },
+    };
+    const w = worker(db, ch);
+    const first = w.drain();
+    const second = w.drain();
+    await bothEntered;
+    w.cancel(id);
+    expect(w.cancellationSize()).toBe(1);
+    releaseFirst();
+    await first;
+    expect(w.cancellationSize()).toBe(1);
+    releaseSecond();
+    await second;
+    expect(w.cancellationSize()).toBe(0);
+    expect(events).not.toContain(`DELETE ${id}`);
+    w.stop();
+    db.close();
+  });
+
+  it("uses the captured generation when a later job is cancelled and rescheduled mid-batch", async () => {
+    const events: string[] = [];
+    const first = "batch-first";
+    const later = "batch-later";
+    const db = store();
+    due(db, first);
+    due(db, later);
+    let entered!: () => void;
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => { entered = resolve; });
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let seenFirst = false;
+    const ch = {
+      type: 0 as ChannelType.GuildText, isTextBased: () => true, permissionsFor: () => ({ has: () => true }),
+      messages: { fetch: async (id: string) => {
+        events.push(`fetch ${id}`);
+        if (id === first) { if (!seenFirst) { seenFirst = true; entered(); } await gate; }
+        return { delete: async () => { events.push(`DELETE ${id}`); } };
+      } },
+    };
+    const w = worker(db, ch);
+    const draining = w.drain();
+    await ready;
+    await failedPick(w, db, later);
+    release();
+    await draining;
+    expect(events).not.toContain(`DELETE ${later}`);
+    expect(db.dueCleanup(Date.now() + 120_000).map((job) => job.messageId)).toContain(later);
+    w.stop();
+    db.close();
+  });
+
   it("preserves a later cancellation while an earlier fetch is pending", async () => {
     const events: string[] = [];
     let entered!: () => void;

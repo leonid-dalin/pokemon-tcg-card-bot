@@ -401,6 +401,11 @@ export class SettingsStore {
     return (this.db.prepare("SELECT COUNT(*) AS n FROM cleanup_jobs").get() as { n: number }).n;
   }
 
+  /** Whether a cleanup job is still queued for this message, including deferred retries. */
+  hasCleanup(messageId: string): boolean {
+    return this.db.prepare("SELECT 1 AS found FROM cleanup_jobs WHERE message_id = ?").get(messageId) !== undefined;
+  }
+
   /** Returns the user's stored currency, or undefined when they have not chosen one. */
   currencyFor(userId: string): Currency | undefined {
     const row = this.db.prepare("SELECT currency FROM user_settings WHERE user_id = ?").get(userId) as
