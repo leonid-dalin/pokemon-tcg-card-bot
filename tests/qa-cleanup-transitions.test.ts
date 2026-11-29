@@ -132,6 +132,21 @@ describe("cleanup failed-pick and batch-abort bookkeeping", () => {
     db.close();
   });
 
+  it("retires a generation when the queue evicts its job", () => {
+    const db = store();
+    const w = worker(db, channel([]));
+    const cap = 5000;
+    for (let index = 0; index < cap + 1; index += 1) {
+      w.schedule({ botMessageId: `evict-${index}`, channelId: "channel" }, 60_000);
+    }
+    const generations = (w as never as { generations: Map<string, number> }).generations;
+    expect(db.cleanupSize()).toBe(cap);
+    expect(generations.has("evict-0")).toBe(false);
+    expect(generations.has(`evict-${cap}`)).toBe(true);
+    w.stop();
+    db.close();
+  });
+
   it("retires a generation once no job or captured drain can use it", async () => {
     const events: string[] = [];
     const db = store();

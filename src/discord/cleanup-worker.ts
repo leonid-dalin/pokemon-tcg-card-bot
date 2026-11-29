@@ -45,13 +45,14 @@ export class CleanupWorker {
     const generation = (this.generations.get(job.botMessageId) ?? 0) + 1;
     this.generations.set(job.botMessageId, generation);
     const deleteAfter = Date.now() + deleteAfterMs;
-    this.store.scheduleCleanup({
+    const evicted = this.store.scheduleCleanup({
       messageId: job.botMessageId,
       channelId: job.channelId,
       invokeMessageId: job.invokeMessageId ?? "",
       deleteAfter,
       attempts: 0,
     });
+    for (const id of evicted ?? []) if (!this.active.has(id)) this.retire(id);
     this.wakeAt(deleteAfter);
   }
 

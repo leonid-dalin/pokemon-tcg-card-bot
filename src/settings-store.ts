@@ -365,17 +365,21 @@ export class SettingsStore {
     this.db.prepare("DELETE FROM guild_settings WHERE guild_id = ?").run(guildId);
   }
 
-  /** Records a temporary exchange for deletion, evicting the earliest jobs beyond the cap. */
-  scheduleCleanup(job: CleanupJob): void {
+  /** Records a temporary exchange for deletion, returning the ids evicted beyond the cap. */
+  scheduleCleanup(job: CleanupJob): string[] {
     const count = (this.db.prepare("SELECT COUNT(*) AS n FROM cleanup_jobs").get() as { n: number }).n;
+    let evicted: string[] = [];
     if (count >= MAX_CLEANUP_JOBS) {
-      this.db.prepare(
-        "DELETE FROM cleanup_jobs WHERE message_id IN (SELECT message_id FROM cleanup_jobs ORDER BY delete_after, message_id LIMIT ?)",
-      )
-        .run(count - MAX_CLEANUP_JOBS + 1);
+      const rows = this.db.prepare(
+        "SELECT message_id AS messageId FROM cleanup_jobs ORDER BY delete_after, message_id LIMIT ?",
+      ).all(count - MAX_CLEANUP_JOBS + 1) as { messageId: string }[];
+      evicted = rows.map((row) => row.messageId);
+      const remove = this.db.prepare("DELETE FROM cleanup_jobs WHERE message_id = ?");
+      for (const id of evicted) remove.run(id);
     }
     this.db.prepare("INSERT OR REPLACE INTO cleanup_jobs (message_id, channel_id, invoke_message_id, delete_after, attempts) VALUES (?, ?, ?, ?, 0)")
       .run(job.messageId, job.channelId, job.invokeMessageId, job.deleteAfter);
+    return evicted;
   }
 
   dueCleanup(now: number, limit = 50): CleanupJob[] {
