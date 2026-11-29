@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { compileGenerators } from "./helpers/compile-generators.js";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -46,15 +47,7 @@ function check(work: string, manifestPath = join(work, "src", "data", "data-mani
   });
 }
 
-beforeAll(() => {
-  // Tests run before build in CI, so compile the exact checkout once here.
-  if (!existsSync(join(ROOT, "dist", "scripts", "build-text-index.js"))) {
-    execFileSync(NODE, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", join(ROOT, "tsconfig.json")], {
-      cwd: ROOT,
-      stdio: "pipe",
-    });
-  }
-});
+beforeAll(compileGenerators);
 
 describe("generator lock recovery and manifest overrides", () => {
   it("reclaims a dead writer lock and republishes matching dataset and manifest", async () => {

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { execFileSync, spawn } from "node:child_process";
+import { compileGenerators } from "./helpers/compile-generators.js";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -10,16 +11,7 @@ const NODE = process.execPath;
 const PRELOAD = fileURLToPath(new URL("./fixtures/generator-real-preload.mjs", import.meta.url));
 const FIXTURES = join(ROOT, "tests", "fixtures", "generator-real-fixtures.json");
 
-beforeAll(() => {
-  // CI runs tests before build. Compile the exact checkout once so the
-  // generator regressions are self-contained in a fresh install.
-  if (!existsSync(join(ROOT, "dist", "scripts", "build-text-index.js"))) {
-    execFileSync(NODE, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", join(ROOT, "tsconfig.json")], {
-      cwd: ROOT,
-      stdio: "pipe",
-    });
-  }
-});
+beforeAll(compileGenerators);
 
 function prepare(work: string) {
   rmSync(work, { recursive: true, force: true });

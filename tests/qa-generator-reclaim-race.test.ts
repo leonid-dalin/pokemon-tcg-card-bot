@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { compileGenerators } from "./helpers/compile-generators.js";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -9,6 +10,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const NODE = process.execPath;
 const PRELOAD = fileURLToPath(new URL("./fixtures/generator-real-preload.mjs", import.meta.url));
 const SCRATCH = join(ROOT, "tests", ".scratch", "generator-reclaim-race");
+
+beforeAll(compileGenerators);
 
 describe("simultaneous generator reclaimers", () => {
   it("lets only one writer own a dead lock and keeps manifest parity", async () => {

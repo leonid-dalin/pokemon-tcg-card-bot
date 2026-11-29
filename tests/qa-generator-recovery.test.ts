@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { compileGenerators } from "./helpers/compile-generators.js";
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -38,6 +39,8 @@ function parity(work: string, manifestPath = join(work, "src", "data", "data-man
     return { path: entry.path, hash: createHash("sha256").update(content, "utf8").digest("hex") === entry.sha256, count: records === entry.records };
   });
 }
+
+beforeAll(compileGenerators);
 
 describe("generator writer recovery", () => {
   it("reclaims an empty marker left by a dead writer", () => {
