@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +33,7 @@ function sourceHash(): string {
     hash.update(file.slice(ROOT.length));
     hash.update(readFileSync(file));
   }
+  hash.update(readFileSync(join(ROOT, "tsconfig.json")));
   return hash.digest("hex");
 }
 
@@ -40,20 +41,68 @@ function wait(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+function lockOwner(): number | undefined {
+  try {
+    const raw = readFileSync(join(LOCK, "owner"), "utf8").trim();
+    const pid = Number(raw);
+    return Number.isInteger(pid) && pid > 0 ? pid : undefined;
+  } catch (error) {
+    if ((error as { code?: string }).code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as { code?: string }).code !== "ESRCH";
+  }
+}
+
 export function compileGenerators(): void {
   const hash = sourceHash();
   mkdirSync(STATE, { recursive: true });
   const fresh = () => OUTPUTS.every((output) => existsSync(join(ROOT, output))) && existsSync(STAMP) && readFileSync(STAMP, "utf8") === hash;
   for (let attempt = 0; attempt < 600 && !fresh(); attempt += 1) {
-    let owned = false;
     try {
       mkdirSync(LOCK);
-      owned = true;
-    } catch {
+    } catch (error) {
+      if ((error as { code?: string }).code !== "EEXIST") throw error;
+      let inode: number | undefined;
+      try {
+        inode = statSync(LOCK).ino;
+      } catch (error) {
+        if ((error as { code?: string }).code !== "ENOENT") throw error;
+      }
+      const owner = lockOwner();
+      if (inode !== undefined && owner !== undefined && !pidAlive(owner)) {
+        const tag = `${process.pid}.${Date.now()}`;
+        const claim = join(STATE, `lock.${tag}.claim`);
+        try {
+          renameSync(LOCK, claim);
+        } catch (claimError) {
+          if ((claimError as { code?: string }).code === "ENOENT") {
+            wait(50);
+            continue;
+          }
+          throw claimError;
+        }
+        if (statSync(claim).ino === inode) {
+          rmSync(claim, { recursive: true, force: true });
+          continue;
+        }
+        // A replacement appeared between the check and the rename; put back
+        // the instance we moved, but never clobber its replacement.
+        if (!existsSync(LOCK)) renameSync(claim, LOCK);
+        else rmSync(claim, { recursive: true, force: true });
+      }
       wait(50);
       continue;
     }
     try {
+      writeFileSync(join(LOCK, "owner"), String(process.pid));
       if (fresh()) break;
       execFileSync(process.execPath, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", join(ROOT, "tsconfig.json")], {
         cwd: ROOT,

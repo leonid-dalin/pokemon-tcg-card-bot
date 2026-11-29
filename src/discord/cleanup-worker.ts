@@ -45,13 +45,14 @@ export class CleanupWorker {
     const generation = (this.generations.get(job.botMessageId) ?? 0) + 1;
     this.generations.set(job.botMessageId, generation);
     const deleteAfter = Date.now() + deleteAfterMs;
-    this.store.scheduleCleanup({
+    const evicted = this.store.scheduleCleanup({
       messageId: job.botMessageId,
       channelId: job.channelId,
       invokeMessageId: job.invokeMessageId ?? "",
       deleteAfter,
       attempts: 0,
     });
+    for (const id of evicted ?? []) if (!this.active.has(id)) this.retire(id);
     this.wakeAt(deleteAfter);
   }
 
@@ -75,6 +76,7 @@ export class CleanupWorker {
       this.cancelled.set(botMessageId, entries);
     }
     this.store.completeCleanup(botMessageId);
+    this.retire(botMessageId);
   }
 
   /** Releases per-drain state once no operation can still use the cancellation. */
@@ -82,15 +84,18 @@ export class CleanupWorker {
     const active = (this.active.get(messageId) ?? 1) - 1;
     if (active > 0) {
       this.active.set(messageId, active);
-      const entries = this.cancelled.get(messageId);
-      if (entries) {
-        entries.delete(generation);
-        if (entries.size === 0) this.cancelled.delete(messageId);
-      }
-    } else {
-      this.active.delete(messageId);
-      this.cancelled.delete(messageId);
+      return;
     }
+    this.active.delete(messageId);
+    this.cancelled.delete(messageId);
+    this.retire(messageId);
+  }
+
+  /** Forgets a generation only when no queued job or captured drain can use it. */
+  private retire(messageId: string): void {
+    if (this.active.has(messageId) || this.cancelled.has(messageId)) return;
+    if (typeof this.store.hasCleanup === "function" && this.store.hasCleanup(messageId)) return;
+    this.generations.delete(messageId);
   }
 
 
@@ -164,8 +169,8 @@ export class CleanupWorker {
   }
 
   async drain(): Promise<void> {
-    const jobs = this.store.dueCleanup(Date.now());
-    for (const job of jobs) this.active.set(job.messageId, (this.active.get(job.messageId) ?? 0) + 1);
+    const captured = this.store.dueCleanup(Date.now()).map((job) => ({ job, generation: this.generations.get(job.messageId) ?? 0 }));
+    for (const { job } of captured) this.active.set(job.messageId, (this.active.get(job.messageId) ?? 0) + 1);
     const released = new Set<string>();
     const finish = (messageId: string, generation: number) => {
       if (released.has(messageId)) return;
@@ -173,8 +178,7 @@ export class CleanupWorker {
       this.release(messageId, generation);
     };
     try {
-      for (const job of jobs) {
-        const generation = this.generations.get(job.messageId) ?? 0;
+      for (const { job, generation } of captured) {
         const isCancelled = () => this.cancelled.get(job.messageId)?.has(generation) ?? false;
         try {
           if (isCancelled()) continue;
@@ -195,7 +199,7 @@ export class CleanupWorker {
         }
       }
     } finally {
-      for (const job of jobs) finish(job.messageId, this.generations.get(job.messageId) ?? 0);
+      for (const { job, generation } of captured) finish(job.messageId, generation);
     }
   }
 

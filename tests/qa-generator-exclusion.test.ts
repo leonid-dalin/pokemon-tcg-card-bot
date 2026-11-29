@@ -83,6 +83,29 @@ describe("generator lock exclusion", () => {
     expect(parity(ctx.work).every((row) => row.ok)).toBe(true);
   }, 60_000);
 
+  it("never moves the shared lock away while reclaiming a dead marker", async () => {
+    const ctx = prepare("reclaim-no-unlink");
+    writeFileSync(ctx.lock, String(999_999));
+    const log = join(ctx.work, "rename.log");
+    const hook = join(ctx.work, "rename-hook.mjs");
+    writeFileSync(hook, [
+      'import { createRequire } from "node:module";',
+      'const require = createRequire(import.meta.url); const fs = require("node:fs");',
+      'const rename = fs.renameSync;',
+      'fs.renameSync = function (from, to, ...rest) {',
+      `  if (String(from).endsWith(".data-generators.lock")) fs.appendFileSync(${JSON.stringify(log)}, "SOURCE\\n");`,
+      '  return rename.call(this, from, to, ...rest); };',
+      'require("node:module").syncBuiltinESMExports();',
+    ].join("\n"));
+    const children = ["set", "text"].map((kind) => launch(ctx.work, kind, ["--import", hook]));
+    for (const child of children) child.env = { ...child.env, QA_RENAME_LOG: log };
+    const codes = await reap(children);
+    expect(codes.every((code) => code === 0)).toBe(true);
+    expect(existsSync(log) ? readFileSync(log, "utf8") : "").not.toContain("SOURCE");
+    expect(existsSync(ctx.lock)).toBe(false);
+    expect(parity(ctx.work).every((row) => row.ok)).toBe(true);
+  }, 60_000);
+
   it("refuses a reclaimer while a live creator's marker is present", async () => {
     const ctx = prepare("live-owner");
     writeFileSync(ctx.lock, String(process.pid));
@@ -92,5 +115,43 @@ describe("generator lock exclusion", () => {
     expect(codes[0]).toBe(1);
     expect(readFileSync(ctx.manifest, "utf8")).toBe(before);
     expect(existsSync(ctx.lock)).toBe(true);
+  }, 60_000);
+
+  it("recovers a reclaim token left empty by an interrupted writer", async () => {
+    const ctx = prepare("empty-reclaim-token");
+    writeFileSync(ctx.lock, String(999_999));
+    const reclaimLock = join(ctx.data, ".data-generators.reclaim");
+    writeFileSync(reclaimLock, "");
+    const child = launch(ctx.work, "text");
+    const code = (await reap([child]))[0];
+    expect(code).toBe(0);
+    expect(existsSync(ctx.lock)).toBe(false);
+    expect(existsSync(reclaimLock)).toBe(false);
+    expect(parity(ctx.work).every((row) => row.ok)).toBe(true);
+  }, 60_000);
+
+  it("never removes a replacement reclaim token when recovering a stale one", async () => {
+    const ctx = prepare("stale-token-bound");
+    writeFileSync(ctx.lock, String(999_999));
+    const reclaimLock = join(ctx.data, ".data-generators.reclaim");
+    writeFileSync(reclaimLock, String(999_999));
+    const hook = join(ctx.work, "stale-hook.mjs");
+    writeFileSync(hook, [
+      'import { createRequire } from "node:module";',
+      'const require = createRequire(import.meta.url); const fs = require("node:fs");',
+      'const link = fs.linkSync; let armed = false;',
+      'fs.linkSync = function (from, to, ...rest) {',
+      `  const result = link.call(this, from, to, ...rest); if (!armed && String(from).endsWith(".data-generators.reclaim") && String(to).endsWith(".pin")) {`,
+      '    armed = true;',
+      `    fs.rmSync(${JSON.stringify(reclaimLock)}, { force: true });`,
+      `    fs.writeFileSync(${JSON.stringify(reclaimLock)}, String(${process.pid}));`,
+      '  } return result; };',
+      'require("node:module").syncBuiltinESMExports();',
+    ].join("\n"));
+    const child = launch(ctx.work, "text", ["--import", hook]);
+    const code = (await reap([child]))[0];
+    expect(code).toBe(1);
+    expect(existsSync(ctx.lock)).toBe(true);
+    expect(readFileSync(reclaimLock, "utf8").trim()).toBe(String(process.pid));
   }, 60_000);
 });

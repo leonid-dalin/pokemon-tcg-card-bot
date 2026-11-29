@@ -10,11 +10,12 @@ import { SettingsStore } from "../src/settings-store.js";
 
 const boundaries = JSON.parse(
   readFileSync(new URL("./fixtures/deck-boundaries-results.json", import.meta.url), "utf8"),
-) as { label: string; input: string }[];
+) as { label: string; input: string; tree: string; retainedCopies: number; lines: { count: number; name: string; setCode: string; number: string }[]; rendered: { description: string; fields: Field[] }; payload: { embeds?: Embed[] } }[];
 const counts = JSON.parse(
   readFileSync(new URL("./fixtures/deck-count-results.json", import.meta.url), "utf8"),
 ) as { label: string; input: string }[];
 const input = (label: string, set = boundaries) => set.find((entry) => entry.label === label)!.input;
+const head = (label: string) => boundaries.find((entry) => entry.tree === "head" && entry.label === label)!;
 
 const api = {
   searchByName: async () => [],
@@ -42,6 +43,11 @@ async function deliver(content: string) {
   return payloads[0]!;
 }
 
+function deliveredEmbed(payload: { embeds?: unknown[] }): Embed {
+  const embed = payload.embeds![0] as { toJSON: () => Embed };
+  return "toJSON" in embed ? embed.toJSON() : embed as Embed;
+}
+
 function field(view: { fields?: (Field | { toJSON: () => Field })[] }, name: string): string {
   const found = view.fields
     ?.map((entry) => ("toJSON" in entry ? entry.toJSON() : entry))
@@ -61,7 +67,7 @@ describe("deck boundary rows and rendered fields", () => {
     expect(view.description).toContain("21 Basic Psychic Energy");
     expect(field(view as never, "Cards")).toBe("60");
     const payload = await deliver(text);
-    expect(JSON.stringify(payload)).toContain("21 Basic Psychic Energy");
+    expect(deliveredEmbed(payload).description).toContain("21 Basic Psychic Energy");
   });
 
   it("retains every row and 60 copies for the braced-21 input", () => {
@@ -78,12 +84,31 @@ describe("deck boundary rows and rendered fields", () => {
     expect(parsed.lines.find((line) => line.name === "Basic {P} Energy")?.count).toBe(41);
   });
 
+  it("records 60 copies with the Energy row and no conflict in both head results", async () => {
+    for (const label of ["named-21", "braced-41"]) {
+      const result = head(label);
+      expect(result.retainedCopies).toBe(60);
+      expect(result.lines.reduce((sum, line) => sum + line.count, 0)).toBe(60);
+      expect(result.lines.some((line) => line.name.includes("Energy"))).toBe(true);
+      expect(result.rendered.fields.map((f) => f.name)).not.toContain("Count");
+      const parsed = parseDecklist(result.input)!;
+      expect(result.lines).toEqual(parsed.lines.map((line) => ({ count: line.count, name: line.name, setCode: line.setCode, number: line.number })));
+      expect(result.rendered.description).toBe(renderDecklist(parsed).description);
+      const payload = await deliver(result.input);
+      const embed = deliveredEmbed(payload);
+      expect(embed.description).toBe(result.rendered.description);
+      expect(field(embed as never, "Cards")).toBe("60");
+      expect(embed.fields?.map((f) => f.name)).not.toContain("Count");
+    }
+  });
+
   it("asserts exact Cards and Count fields for a stale declared total", async () => {
     const view = renderDecklist(parseDecklist(input("stale-declared-total", counts))!);
     expect(field(view as never, "Cards")).toBe("60");
     expect(field(view as never, "Count")).toBe("Declared 60 cards, but the listed rows total 59");
     const payload = await deliver(input("stale-declared-total", counts));
-    expect(JSON.stringify(payload)).toContain("Declared 60 cards, but the listed rows total 59");
+    expect(deliveredEmbed(payload).description).toBe(view.description);
+    expect(field(deliveredEmbed(payload) as never, "Count")).toBe("Declared 60 cards, but the listed rows total 59");
   });
 
   it("asserts exact Cards and Count fields with no declaration", async () => {
@@ -91,6 +116,7 @@ describe("deck boundary rows and rendered fields", () => {
     expect(field(view as never, "Cards")).toBe("59");
     expect(field(view as never, "Count")).toBe("Decklists are 60 cards, this one lists 59");
     const payload = await deliver(input("same-rows-no-declaration", counts));
-    expect(JSON.stringify(payload)).toContain("Decklists are 60 cards, this one lists 59");
+    expect(deliveredEmbed(payload).description).toBe(view.description);
+    expect(field(deliveredEmbed(payload) as never, "Count")).toBe("Decklists are 60 cards, this one lists 59");
   });
 });

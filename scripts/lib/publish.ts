@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, existsSync, fstatSync, linkSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface ManifestEntry {
@@ -115,41 +115,163 @@ function pause(ms: number): void {
   }
 }
 
+/** Creates a marker whose visible name always carries its owner, never an empty file. */
+function publishMarker(path: string, unique: string): boolean {
+  const temporary = `${path}.${unique}.tmp`;
+  let fd: number;
+  try {
+    fd = openSync(temporary, "wx");
+  } catch (error) {
+    if ((error as { code?: string }).code === "EEXIST") return false;
+    throw error;
+  }
+  try {
+    writeSync(fd, String(process.pid));
+  } catch (error) {
+    closeSync(fd);
+    rmSync(temporary, { force: true });
+    throw error;
+  }
+  closeSync(fd);
+  try {
+    linkSync(temporary, path);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    if ((error as { code?: string }).code === "EEXIST") return false;
+    throw error;
+  }
+  rmSync(temporary, { force: true });
+  return true;
+}
+
+/**
+ * Removes a stale token only when the path still holds the exact inode whose
+ * owner was inspected. A losing contender puts the token back without
+ * clobbering a replacement that appeared meanwhile.
+ */
+function takeStaleToken(path: string, holder: number | undefined, unique: string): string | undefined {
+  const pin = `${path}.${unique}.pin`;
+  const claim = `${path}.${unique}.claim`;
+  try {
+    linkSync(path, pin);
+  } catch (error) {
+    if ((error as { code?: string }).code === "ENOENT") return undefined;
+    throw error;
+  }
+  try {
+    const pinned = ownerPid(pin);
+    if (pinned !== holder || (pinned !== undefined && pidAlive(pinned))) return undefined;
+    try {
+      renameSync(path, claim);
+    } catch (error) {
+      if ((error as { code?: string }).code === "ENOENT") return undefined;
+      throw error;
+    }
+    if (statSync(claim).ino !== statSync(pin).ino) {
+      try {
+        linkSync(claim, path);
+      } catch (error) {
+        if ((error as { code?: string }).code !== "EEXIST") throw error;
+      }
+      rmSync(claim, { force: true });
+      return undefined;
+    }
+    return claim;
+  } finally {
+    rmSync(pin, { force: true });
+  }
+}
+
+/**
+ * Takes over a confirmed-dead owner. A reclaim token serialises reclaimers, so
+ * only one can inspect the marker and replace it. The replacement renames a
+ * live marker over the lock in one step: the lock path is never absent, so no
+ * other generator can acquire it during reclamation.
+ */
+function reclaim(directory: string, lock: string, reclaimLock: string): number | undefined {
+  const owner = ownerPid(lock);
+  if (owner === undefined || pidAlive(owner)) return undefined;
+  const unique = `${process.pid}.${randomUUID()}`;
+  if (!publishMarker(reclaimLock, unique)) {
+    const holder = ownerPid(reclaimLock);
+    if (holder === undefined || !pidAlive(holder)) {
+      const claim = takeStaleToken(reclaimLock, holder, unique);
+      if (claim) rmSync(claim, { force: true });
+    }
+    return undefined;
+  }
+  try {
+    const current = ownerPid(lock);
+    if (current === undefined || current !== owner || pidAlive(current)) return undefined;
+    const temporary = join(directory, `.data-generators.${unique}.marker`);
+    const marker = openSync(temporary, "wx");
+    writeSync(marker, String(process.pid));
+    const pin = `${lock}.${unique}.pin`;
+    try {
+      linkSync(lock, pin);
+    } catch (error) {
+      closeSync(marker);
+      rmSync(temporary, { force: true });
+      if ((error as { code?: string }).code === "ENOENT") return undefined;
+      throw error;
+    }
+    try {
+      const pinned = ownerPid(pin);
+      if (pinned === undefined || pinned !== owner || pidAlive(pinned)) {
+        closeSync(marker);
+        rmSync(temporary, { force: true });
+        return undefined;
+      }
+      renameSync(temporary, lock);
+      if (statSync(lock).ino !== fstatSync(marker).ino) {
+        closeSync(marker);
+        return undefined;
+      }
+      return marker;
+    } finally {
+      rmSync(pin, { force: true });
+    }
+  } finally {
+    rmSync(reclaimLock, { force: true });
+  }
+}
+
 export function withPublishLock(manifestPath: string, run: () => void, validate?: () => boolean): boolean {
   const directory = dirname(manifestPath);
   mkdirSync(directory, { recursive: true });
   const lock = join(directory, ".data-generators.lock");
+  const reclaimLock = join(directory, ".data-generators.reclaim");
   let handle: number | undefined;
   const deadline = Date.now() + 5_000;
   while (handle === undefined) {
+    let created: number | undefined;
     try {
-      handle = openSync(lock, "wx");
-      writeSync(handle, String(process.pid));
-      break;
+      created = openSync(lock, "wx");
     } catch (error) {
       if ((error as { code?: string }).code !== "EEXIST") throw error;
-      const owner = ownerPid(lock);
-      if (owner !== undefined && !pidAlive(owner)) {
-        // Move the stale marker aside atomically. Only one reclaimer wins the
-        // rename; the rest see the new live owner or create the next marker.
-        const claim = join(directory, `.data-generators.${process.pid}.claim`);
-        try {
-          renameSync(lock, claim);
-        } catch (claimError) {
-          if ((claimError as { code?: string }).code === "ENOENT") continue;
-          throw claimError;
-        }
-        const claimed = ownerPid(claim);
-        if (claimed !== owner && !existsSync(lock)) renameSync(claim, lock);
-        else rmSync(claim, { force: true });
-        continue;
-      }
-      if (Date.now() >= deadline) {
+      handle = reclaim(directory, lock, reclaimLock);
+      if (handle === undefined && Date.now() >= deadline) {
         console.error(`another generator holds ${lock}; leaving datasets and manifest unchanged`);
         return false;
       }
-      pause(25);
+      if (handle === undefined) pause(25);
+      continue;
     }
+    try {
+      writeSync(created, String(process.pid));
+    } catch (error) {
+      // Remove only the marker this acquisition created, never a marker that
+      // another process may have installed in its place meanwhile.
+      const inode = fstatSync(created).ino;
+      closeSync(created);
+      try {
+        if (statSync(lock).ino === inode) rmSync(lock, { force: true });
+      } catch {
+        // The marker is already gone; nothing of ours remains to remove.
+      }
+      throw error;
+    }
+    handle = created;
   }
   try {
     if (validate && !validate()) return false;

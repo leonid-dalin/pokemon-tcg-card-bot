@@ -316,8 +316,14 @@
     "label": "named-21",
     "input": "21 Basic Psychic Energy SVE 5\n19 Basic Darkness Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
     "inputCopies": 60,
-    "retainedCopies": 39,
+    "retainedCopies": 60,
     "lines": [
+      {
+        "count": 21,
+        "name": "Basic Psychic Energy",
+        "setCode": "SVE",
+        "number": "5"
+      },
       {
         "count": 19,
         "name": "Basic Darkness Energy",
@@ -356,23 +362,14 @@
       }
     ],
     "declaredTotal": 60,
-    "conflict": {
-      "declaredTotal": 60,
-      "parsedTotal": 39
-    },
     "rendered": {
       "title": "Decklist",
       "color": 5793266,
-      "description": "19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "description": "21 Basic Psychic Energy (SVE 5)\n19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
       "fields": [
         {
           "name": "Cards",
           "value": "60",
-          "inline": true
-        },
-        {
-          "name": "Count",
-          "value": "Declared 60 cards, but the listed rows total 39",
           "inline": true
         }
       ],
@@ -383,16 +380,11 @@
         {
           "color": 5793266,
           "title": "Decklist",
-          "description": "19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "description": "21 Basic Psychic Energy (SVE 5)\n19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
           "fields": [
             {
               "name": "Cards",
               "value": "60",
-              "inline": true
-            },
-            {
-              "name": "Count",
-              "value": "Declared 60 cards, but the listed rows total 39",
               "inline": true
             }
           ],
@@ -408,8 +400,14 @@
     "label": "braced-41",
     "input": "41 Basic {P} Energy SVE 5\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n3 Nest Ball SVI 181\nTotal Cards: 60",
     "inputCopies": 60,
-    "retainedCopies": 19,
+    "retainedCopies": 60,
     "lines": [
+      {
+        "count": 41,
+        "name": "Basic {P} Energy",
+        "setCode": "SVE",
+        "number": "5"
+      },
       {
         "count": 4,
         "name": "Dreepy",
@@ -442,23 +440,14 @@
       }
     ],
     "declaredTotal": 60,
-    "conflict": {
-      "declaredTotal": 60,
-      "parsedTotal": 19
-    },
     "rendered": {
       "title": "Decklist",
       "color": 5793266,
-      "description": "4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
+      "description": "41 Basic {P} Energy (SVE 5)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
       "fields": [
         {
           "name": "Cards",
           "value": "60",
-          "inline": true
-        },
-        {
-          "name": "Count",
-          "value": "Declared 60 cards, but the listed rows total 19",
           "inline": true
         }
       ],
@@ -469,16 +458,11 @@
         {
           "color": 5793266,
           "title": "Decklist",
-          "description": "4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
+          "description": "41 Basic {P} Energy (SVE 5)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
           "fields": [
             {
               "name": "Cards",
               "value": "60",
-              "inline": true
-            },
-            {
-              "name": "Count",
-              "value": "Declared 60 cards, but the listed rows total 19",
               "inline": true
             }
           ],
