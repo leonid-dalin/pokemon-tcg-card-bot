@@ -86,6 +86,7 @@ describe("generator dataset and manifest parity", () => {
     prepare(work);
     const codes = await runConcurrent(work);
     expect(codes.every((code) => code === 0 || code === 1)).toBe(true);
+    expect(codes.some((code) => code === 0)).toBe(true);
     const rows = check(work);
     expect(rows).toHaveLength(2);
     expect(rows.every((row) => row.hash && row.records === row.declared)).toBe(true);
@@ -95,5 +96,29 @@ describe("generator dataset and manifest parity", () => {
       expect(row.records).toBe(row.declared);
     }
     expect(existsSync(join(work, "src", "data", ".data-generators.lock"))).toBe(false);
+  }, 60_000);
+
+  it("refuses a live owner without changing bytes, then recovers", () => {
+    const work = join(scratch, "live-owner");
+    prepare(work);
+    const lock = join(work, "src", "data", ".data-generators.lock");
+    writeFileSync(lock, String(process.pid));
+    const target = join(work, "src", "data", "text-index.json");
+    const manifest = join(work, "src", "data", "data-manifest.json");
+    const before = [readFileSync(target, "utf8"), readFileSync(manifest, "utf8")];
+    const refused = spawn(NODE, ["--import", PRELOAD, join(ROOT, "dist", "scripts", "build-text-index.js")], {
+      cwd: work,
+      env: { ...process.env, BUILD_SHA: "358ecc9b1d9665576dc0fd2ace9654a732d7ec12", PATH: `${dirname(NODE)}:${process.env.PATH}` },
+    });
+    const code = new Promise<number>((resolve) => refused.on("exit", (value) => resolve(value ?? 1)));
+    return code.then((value) => {
+      expect(value).toBe(1);
+      expect([readFileSync(target, "utf8"), readFileSync(manifest, "utf8")]).toEqual(before);
+      expect(existsSync(lock)).toBe(true);
+      rmSync(lock, { force: true });
+      runSequential(work, ["text", "set"]);
+      expect(existsSync(lock)).toBe(false);
+      expect(check(work).every((row) => row.hash && row.records === row.declared && row.records === 2)).toBe(true);
+    });
   }, 60_000);
 });
