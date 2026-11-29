@@ -43,13 +43,14 @@ function parity(work: string, manifestPath = join(work, "src", "data", "data-man
 beforeAll(compileGenerators);
 
 describe("generator writer recovery", () => {
-  it("reclaims an empty marker left by a dead writer", () => {
+  it("refuses an empty marker instead of assuming the owner is dead", () => {
     const ctx = prepare("empty-marker");
     writeFileSync(ctx.lock, "");
+    const before = readFileSync(ctx.manifest, "utf8");
     const result = script("text", ctx.work);
-    expect(result.status).toBe(0);
-    expect(existsSync(ctx.lock)).toBe(false);
-    expect(parity(ctx.work).every((row) => row.hash && row.count)).toBe(true);
+    expect(result.status).toBe(1);
+    expect(readFileSync(ctx.manifest, "utf8")).toBe(before);
+    expect(existsSync(ctx.lock)).toBe(true);
   }, 60_000);
 
   it("reclaims a recorded dead owner and publishes matching bytes", () => {
@@ -82,5 +83,16 @@ describe("generator writer recovery", () => {
     const repaired = script("text", ctx.work);
     expect(repaired.status).toBe(0);
     expect(parity(ctx.work).every((row) => row.hash && row.count)).toBe(true);
+  }, 60_000);
+
+  it("refuses publication when a referenced dataset is absent", () => {
+    const ctx = prepare("absent-counterpart");
+    expect(script("text", ctx.work).status).toBe(0);
+    rmSync(join(ctx.data, "text-index.json"), { force: true });
+    const before = readFileSync(ctx.manifest, "utf8");
+    const result = script("set", ctx.work);
+    expect(result.status).toBe(1);
+    expect(readFileSync(ctx.manifest, "utf8")).toBe(before);
+    expect(existsSync(ctx.lock)).toBe(false);
   }, 60_000);
 });

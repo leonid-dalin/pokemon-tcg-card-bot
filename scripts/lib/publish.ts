@@ -79,22 +79,25 @@ export function upsertEntry(manifest: Manifest | undefined, source: string, entr
   return { version: 1, source: manifest?.source ?? source, entries };
 }
 
-/** True when the recorded owner process is gone, so its lock can be reclaimed. */
-function ownerIsDead(lock: string): boolean {
+/** The live owner pid in a marker, or undefined for an empty or malformed marker. */
+function ownerPid(lock: string): number | undefined {
   let raw: string;
   try {
     raw = readFileSync(lock, "utf8").trim();
   } catch (error) {
-    if ((error as { code?: string }).code === "ENOENT") return false;
+    if ((error as { code?: string }).code === "ENOENT") return undefined;
     throw error;
   }
   const pid = Number(raw);
-  if (!Number.isInteger(pid) || pid <= 0) return true;
+  return Number.isInteger(pid) && pid > 0 ? pid : undefined;
+}
+
+function pidAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
-    return false;
+    return true;
   } catch (error) {
-    return (error as { code?: string }).code === "ESRCH";
+    return (error as { code?: string }).code !== "ESRCH";
   }
 }
 
@@ -125,12 +128,21 @@ export function withPublishLock(manifestPath: string, run: () => void, validate?
       break;
     } catch (error) {
       if ((error as { code?: string }).code !== "EEXIST") throw error;
-      if (ownerIsDead(lock)) {
-        pause(25);
-        if (ownerIsDead(lock)) {
-          rmSync(lock, { force: true });
-          continue;
+      const owner = ownerPid(lock);
+      if (owner !== undefined && !pidAlive(owner)) {
+        // Move the stale marker aside atomically. Only one reclaimer wins the
+        // rename; the rest see the new live owner or create the next marker.
+        const claim = join(directory, `.data-generators.${process.pid}.claim`);
+        try {
+          renameSync(lock, claim);
+        } catch (claimError) {
+          if ((claimError as { code?: string }).code === "ENOENT") continue;
+          throw claimError;
         }
+        const claimed = ownerPid(claim);
+        if (claimed !== owner && !existsSync(lock)) renameSync(claim, lock);
+        else rmSync(claim, { force: true });
+        continue;
       }
       if (Date.now() >= deadline) {
         console.error(`another generator holds ${lock}; leaving datasets and manifest unchanged`);
@@ -155,7 +167,7 @@ export function manifestIsCoherent(path: string, target: string): boolean {
   return manifest.entries
     .filter((entry) => entry.path !== target)
     .every((entry) => {
-      if (!existsSync(entry.path)) return true;
+      if (!existsSync(entry.path)) return false;
       const content = readFileSync(entry.path, "utf8");
       const records = entry.path.endsWith(".json") ? (JSON.parse(content) as unknown[]).length : content.split("{ id: ").length - 1;
       return sha256(content) === entry.sha256 && records === entry.records;
