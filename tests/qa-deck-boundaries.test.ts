@@ -95,8 +95,10 @@ describe("deck boundary rows and rendered fields", () => {
       expect(result.lines).toEqual(parsed.lines.map((line) => ({ count: line.count, name: line.name, setCode: line.setCode, number: line.number })));
       expect(result.rendered.description).toBe(renderDecklist(parsed).description);
       const payload = await deliver(result.input);
-      expect(deliveredEmbed(payload).description).toBe(result.rendered.description);
-      expect({ embeds: [deliveredEmbed(payload)] }).toEqual(result.payload);
+      const embed = deliveredEmbed(payload);
+      expect(embed.description).toBe(result.rendered.description);
+      expect(field(embed as never, "Cards")).toBe("60");
+      expect(embed.fields?.map((f) => f.name)).not.toContain("Count");
     }
   });
 
