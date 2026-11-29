@@ -1,0 +1,492 @@
+[
+  {
+    "tree": "base",
+    "label": "braced-21",
+    "input": "21 Basic {P} Energy SVE 5\n19 Basic {D} Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputCopies": 60,
+    "retainedCopies": 39,
+    "lines": [
+      {
+        "count": 19,
+        "name": "Basic {D} Energy",
+        "setCode": "SVE",
+        "number": "7"
+      },
+      {
+        "count": 4,
+        "name": "Dreepy",
+        "setCode": "TWM",
+        "number": "128"
+      },
+      {
+        "count": 4,
+        "name": "Arven",
+        "setCode": "SVI",
+        "number": "166"
+      },
+      {
+        "count": 4,
+        "name": "Iono",
+        "setCode": "PAL",
+        "number": "185"
+      },
+      {
+        "count": 4,
+        "name": "Ultra Ball",
+        "setCode": "SVI",
+        "number": "196"
+      },
+      {
+        "count": 4,
+        "name": "Nest Ball",
+        "setCode": "SVI",
+        "number": "181"
+      }
+    ],
+    "declaredTotal": 60,
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "tree": "base",
+    "label": "named-21",
+    "input": "21 Basic Psychic Energy SVE 5\n19 Basic Darkness Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputCopies": 60,
+    "retainedCopies": 39,
+    "lines": [
+      {
+        "count": 19,
+        "name": "Basic Darkness Energy",
+        "setCode": "SVE",
+        "number": "7"
+      },
+      {
+        "count": 4,
+        "name": "Dreepy",
+        "setCode": "TWM",
+        "number": "128"
+      },
+      {
+        "count": 4,
+        "name": "Arven",
+        "setCode": "SVI",
+        "number": "166"
+      },
+      {
+        "count": 4,
+        "name": "Iono",
+        "setCode": "PAL",
+        "number": "185"
+      },
+      {
+        "count": 4,
+        "name": "Ultra Ball",
+        "setCode": "SVI",
+        "number": "196"
+      },
+      {
+        "count": 4,
+        "name": "Nest Ball",
+        "setCode": "SVI",
+        "number": "181"
+      }
+    ],
+    "declaredTotal": 60,
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "tree": "base",
+    "label": "braced-41",
+    "input": "41 Basic {P} Energy SVE 5\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n3 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputCopies": 60,
+    "retainedCopies": 19,
+    "lines": [
+      {
+        "count": 4,
+        "name": "Dreepy",
+        "setCode": "TWM",
+        "number": "128"
+      },
+      {
+        "count": 4,
+        "name": "Arven",
+        "setCode": "SVI",
+        "number": "166"
+      },
+      {
+        "count": 4,
+        "name": "Iono",
+        "setCode": "PAL",
+        "number": "185"
+      },
+      {
+        "count": 4,
+        "name": "Ultra Ball",
+        "setCode": "SVI",
+        "number": "196"
+      },
+      {
+        "count": 3,
+        "name": "Nest Ball",
+        "setCode": "SVI",
+        "number": "181"
+      }
+    ],
+    "declaredTotal": 60,
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "tree": "head",
+    "label": "braced-21",
+    "input": "21 Basic {P} Energy SVE 5\n19 Basic {D} Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputCopies": 60,
+    "retainedCopies": 60,
+    "lines": [
+      {
+        "count": 21,
+        "name": "Basic {P} Energy",
+        "setCode": "SVE",
+        "number": "5"
+      },
+      {
+        "count": 19,
+        "name": "Basic {D} Energy",
+        "setCode": "SVE",
+        "number": "7"
+      },
+      {
+        "count": 4,
+        "name": "Dreepy",
+        "setCode": "TWM",
+        "number": "128"
+      },
+      {
+        "count": 4,
+        "name": "Arven",
+        "setCode": "SVI",
+        "number": "166"
+      },
+      {
+        "count": 4,
+        "name": "Iono",
+        "setCode": "PAL",
+        "number": "185"
+      },
+      {
+        "count": 4,
+        "name": "Ultra Ball",
+        "setCode": "SVI",
+        "number": "196"
+      },
+      {
+        "count": 4,
+        "name": "Nest Ball",
+        "setCode": "SVI",
+        "number": "181"
+      }
+    ],
+    "declaredTotal": 60,
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "21 Basic {P} Energy (SVE 5)\n19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "21 Basic {P} Energy (SVE 5)\n19 Basic {D} Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "tree": "head",
+    "label": "named-21",
+    "input": "21 Basic Psychic Energy SVE 5\n19 Basic Darkness Energy SVE 7\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n4 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputCopies": 60,
+    "retainedCopies": 39,
+    "lines": [
+      {
+        "count": 19,
+        "name": "Basic Darkness Energy",
+        "setCode": "SVE",
+        "number": "7"
+      },
+      {
+        "count": 4,
+        "name": "Dreepy",
+        "setCode": "TWM",
+        "number": "128"
+      },
+      {
+        "count": 4,
+        "name": "Arven",
+        "setCode": "SVI",
+        "number": "166"
+      },
+      {
+        "count": 4,
+        "name": "Iono",
+        "setCode": "PAL",
+        "number": "185"
+      },
+      {
+        "count": 4,
+        "name": "Ultra Ball",
+        "setCode": "SVI",
+        "number": "196"
+      },
+      {
+        "count": 4,
+        "name": "Nest Ball",
+        "setCode": "SVI",
+        "number": "181"
+      }
+    ],
+    "declaredTotal": 60,
+    "conflict": {
+      "declaredTotal": 60,
+      "parsedTotal": 39
+    },
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        },
+        {
+          "name": "Count",
+          "value": "Declared 60 cards, but the listed rows total 39",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "19 Basic Darkness Energy (SVE 7)\n4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n4 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            },
+            {
+              "name": "Count",
+              "value": "Declared 60 cards, but the listed rows total 39",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "tree": "head",
+    "label": "braced-41",
+    "input": "41 Basic {P} Energy SVE 5\n4 Dreepy TWM 128\n4 Arven SVI 166\n4 Iono PAL 185\n4 Ultra Ball SVI 196\n3 Nest Ball SVI 181\nTotal Cards: 60",
+    "inputCopies": 60,
+    "retainedCopies": 19,
+    "lines": [
+      {
+        "count": 4,
+        "name": "Dreepy",
+        "setCode": "TWM",
+        "number": "128"
+      },
+      {
+        "count": 4,
+        "name": "Arven",
+        "setCode": "SVI",
+        "number": "166"
+      },
+      {
+        "count": 4,
+        "name": "Iono",
+        "setCode": "PAL",
+        "number": "185"
+      },
+      {
+        "count": 4,
+        "name": "Ultra Ball",
+        "setCode": "SVI",
+        "number": "196"
+      },
+      {
+        "count": 3,
+        "name": "Nest Ball",
+        "setCode": "SVI",
+        "number": "181"
+      }
+    ],
+    "declaredTotal": 60,
+    "conflict": {
+      "declaredTotal": 60,
+      "parsedTotal": 19
+    },
+    "rendered": {
+      "title": "Decklist",
+      "color": 5793266,
+      "description": "4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
+      "fields": [
+        {
+          "name": "Cards",
+          "value": "60",
+          "inline": true
+        },
+        {
+          "name": "Count",
+          "value": "Declared 60 cards, but the listed rows total 19",
+          "inline": true
+        }
+      ],
+      "footer": "Parsed from the pasted list"
+    },
+    "payload": {
+      "embeds": [
+        {
+          "color": 5793266,
+          "title": "Decklist",
+          "description": "4 Dreepy (TWM 128)\n4 Arven (SVI 166)\n4 Iono (PAL 185)\n4 Ultra Ball (SVI 196)\n3 Nest Ball (SVI 181)",
+          "fields": [
+            {
+              "name": "Cards",
+              "value": "60",
+              "inline": true
+            },
+            {
+              "name": "Count",
+              "value": "Declared 60 cards, but the listed rows total 19",
+              "inline": true
+            }
+          ],
+          "footer": {
+            "text": "Parsed from the pasted list"
+          }
+        }
+      ]
+    }
+  }
+]

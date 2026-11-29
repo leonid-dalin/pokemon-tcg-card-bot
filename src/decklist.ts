@@ -52,8 +52,8 @@ export function parseDecklist(text: string): ParsedDeck | undefined {
     const name = (card[2] ?? "").trim();
     // Reject malformed rows before the cap, so a stray row after a full deck does
     // not make the list look truncated.
-    const basicEnergy = /^basic\s+\{[a-z]+\}\s+energy$/i.test(normaliseName(name));
-    const countLimit = basicEnergy ? 40 : 20;
+    const basicEnergy = /^basic\s+(?:\{[a-z]+\}|[a-z]+)\s+energy$/i.test(normaliseName(name));
+    const countLimit = basicEnergy ? 60 : 20;
     if (!Number.isFinite(count) || count < 1 || count > countLimit || name.length < 1 || !/[\p{L}\p{N}]/u.test(name)) continue;
     if (lines.length >= MAX_DECK_LINES) {
       truncated = true;
