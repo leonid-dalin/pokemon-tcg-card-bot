@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { compileGenerators } from "./helpers/compile-generators.js";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,6 +31,8 @@ function launch(work: string, kind: string, extra: string[] = []) {
 async function reap(children: ReturnType<typeof spawn>[]) {
   return Promise.all(children.map((child) => new Promise<number>((resolve) => child.on("exit", (code) => resolve(code ?? 1)))));
 }
+
+beforeAll(compileGenerators);
 
 describe("generator live creation window", () => {
   it("does not steal a live creator's empty marker", async () => {

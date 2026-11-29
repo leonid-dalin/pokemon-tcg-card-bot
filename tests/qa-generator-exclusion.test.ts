@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { compileGenerators } from "./helpers/compile-generators.js";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -47,6 +48,8 @@ async function reap(children: ReturnType<typeof spawn>[]) {
   return Promise.all(children.map((child) => new Promise<number>((resolve) => child.on("exit", (code) => resolve(code ?? 1)))));
 }
 
+beforeAll(compileGenerators);
+
 describe("generator lock exclusion", () => {
   it("keeps one owner when two reclaimers confirm a dead marker together", async () => {
     const ctx = prepare("reclaim-race");
@@ -69,7 +72,12 @@ describe("generator lock exclusion", () => {
       'require("node:module").syncBuiltinESMExports();',
     ].join("\n"));
     const children = ["set", "text"].map((kind) => launch(ctx.work, kind, [`--import`, hook]));
+    const stderr = ["set", "text"].map(() => "");
+    children.forEach((child, index) => {
+      child.stderr?.on("data", (chunk: Buffer) => { stderr[index] += chunk.toString(); });
+    });
     const codes = await reap(children);
+    expect(codes.filter((code) => code !== 0).map((_, index) => stderr[index])).toEqual([]);
     expect(existsSync(ctx.lock)).toBe(false);
     expect(codes.filter((code) => code === 0).length).toBeGreaterThanOrEqual(1);
     expect(parity(ctx.work).every((row) => row.ok)).toBe(true);
