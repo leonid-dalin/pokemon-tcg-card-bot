@@ -397,7 +397,12 @@ export async function lookupCard(
     if (resolved) {
       const family = new Set(setFamily(resolved).map(normaliseName));
       const local = findExactNames(query).filter((card) => family.has(normaliseName(setIdOf(card.id))));
-      const provider = (await Promise.all([...family].map((id) => exactNamesInSet(client, query, id)))).flat();
+      let provider: { id: string; name: string }[] = [];
+      try {
+        provider = (await Promise.all([...family].map((id) => exactNamesInSet(client, query, id)))).flat();
+      } catch (error) {
+        if (!(error instanceof OverloadedError) || local.length === 0) throw error;
+      }
       const inSet = [...local, ...provider].filter((card) => family.has(normaliseName(setIdOf(card.id))));
       const chosen = inSet.sort((a, b) => {
         const number = (id: string) => Number(/(\d+)[a-z]?$/i.exec(id)?.[1] ?? 0);
