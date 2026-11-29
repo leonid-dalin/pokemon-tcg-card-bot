@@ -129,6 +129,32 @@ describe("generator compile bootstrap", () => {
     expect(readFileSync(ownerPath, "utf8").trim()).toBe("1");
   });
 
+  it("removes the lock when writing its owner fails", () => {
+    const root = isolated();
+    const state = join(root, "tests", ".scratch", "generator-compile");
+    const lock = join(state, "lock");
+    const ownerPath = join(lock, "owner");
+    const hook = join(root, "owner-hook.mjs");
+    writeFileSync(hook, [
+      'import { createRequire } from "node:module";',
+      'const require = createRequire(import.meta.url); const fs = require("node:fs");',
+      'const write = fs.writeFileSync; let faulted = false;',
+      'fs.writeFileSync = function (p, ...rest) {',
+      `  if (!faulted && String(p) === ${JSON.stringify(ownerPath)}) { faulted = true; throw new Error("injected owner write fault"); }`,
+      '  return write.call(this, p, ...rest); };',
+      'require("node:module").syncBuiltinESMExports();',
+    ].join("\n"));
+    const probe = join(root, "probe-owner.mjs");
+    writeFileSync(probe, [
+      `import { compileGenerators } from ${JSON.stringify(join(root, "tests", "helpers", "compile-generators.ts"))};`,
+      "compileGenerators();",
+    ].join("\n"));
+    expect(() => execFileSync(process.execPath, ["--import", hook, probe], { cwd: root, stdio: "pipe" })).toThrow(/injected owner write fault/);
+    expect(existsSync(lock)).toBe(false);
+    expect(() => runHelper(root)).not.toThrow();
+    expect(missing(root)).toEqual([]);
+  });
+
   it("recovers a compile lock left by a dead owner", () => {
     const root = isolated();
     compile(root);

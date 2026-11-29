@@ -66,11 +66,8 @@ export function compileGenerators(): void {
   mkdirSync(STATE, { recursive: true });
   const fresh = () => OUTPUTS.every((output) => existsSync(join(ROOT, output))) && existsSync(STAMP) && readFileSync(STAMP, "utf8") === hash;
   for (let attempt = 0; attempt < 600 && !fresh(); attempt += 1) {
-    let owned = false;
     try {
       mkdirSync(LOCK);
-      writeFileSync(join(LOCK, "owner"), String(process.pid));
-      owned = true;
     } catch (error) {
       if ((error as { code?: string }).code !== "EEXIST") throw error;
       let inode: number | undefined;
@@ -105,6 +102,7 @@ export function compileGenerators(): void {
       continue;
     }
     try {
+      writeFileSync(join(LOCK, "owner"), String(process.pid));
       if (fresh()) break;
       execFileSync(process.execPath, [join(ROOT, "node_modules", "typescript", "bin", "tsc"), "-p", join(ROOT, "tsconfig.json")], {
         cwd: ROOT,
