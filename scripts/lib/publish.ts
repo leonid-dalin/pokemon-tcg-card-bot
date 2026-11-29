@@ -149,7 +149,6 @@ export function withPublishLock(manifestPath: string, run: () => void, validate?
   }
 }
 
-/** True when every entry other than the one being republished already matches its dataset. */
 export function manifestIsCoherent(path: string, target: string): boolean {
   const manifest = readManifest(path);
   if (!manifest) return true;
