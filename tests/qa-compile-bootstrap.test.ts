@@ -76,4 +76,31 @@ describe("generator compile bootstrap", () => {
     runHelper(root);
     expect(readFileSync(stampPath, "utf8")).not.toBe(original);
   });
+
+  it("recompiles when only tsconfig.json changes", () => {
+    const root = isolated();
+    compile(root);
+    runHelper(root);
+    const stampPath = join(root, "tests", ".scratch", "generator-compile", "stamp");
+    const original = readFileSync(stampPath, "utf8");
+    const config = join(root, "tsconfig.json");
+    writeFileSync(config, `${readFileSync(config, "utf8").trimEnd()}\n\n`);
+    runHelper(root);
+    expect(readFileSync(stampPath, "utf8")).not.toBe(original);
+  });
+
+  it("recovers a compile lock left by a dead owner", () => {
+    const root = isolated();
+    compile(root);
+    runHelper(root);
+    const lock = join(root, "tests", ".scratch", "generator-compile", "lock");
+    rmSync(lock, { recursive: true, force: true });
+    mkdirSync(lock, { recursive: true });
+    writeFileSync(join(lock, "owner"), String(999_999));
+    // Remove outputs so compilation must acquire the lock, not short-circuit.
+    for (const output of OUTPUTS) rmSync(join(root, output), { force: true });
+    expect(missing(root).length).toBe(OUTPUTS.length);
+    expect(() => runHelper(root)).not.toThrow();
+    expect(missing(root)).toEqual([]);
+  });
 });
