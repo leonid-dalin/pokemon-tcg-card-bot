@@ -348,6 +348,7 @@ export async function exactNamesInSet(
 ): Promise<{ id: string; name: string }[]> {
   const wanted = normaliseName(name);
   if (!wanted) return [];
+  if (typeof client.getSet !== "function") return [];
   const detail = await client.getSet(setId).catch((error: unknown) => {
     // A temporary refusal must reach the caller, not become an empty result.
     if (error instanceof OverloadedError) throw error;
